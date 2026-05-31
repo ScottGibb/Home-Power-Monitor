@@ -12,14 +12,14 @@ use jsy_mk_194_rs::{
     units::{ElectricCurrent, Energy, Power, ampere, kilowatt_hour, watt},
 };
 
-#[cfg(not(all(feature = "terminal-buttons", feature = "screen")))]
+#[cfg(not(all(feature = "terminal-buttons", feature = "mock-screen")))]
 fn main() {
     panic!(
-        "This example requires the 'terminal-buttons' or 'screen' feature to be enabled. Please run with '--features terminal-buttons' or '--features screen'."
+        "This example requires the 'terminal-buttons' or 'mock-screen' feature to be enabled. Please run with '--features terminal-buttons' or '--features mock-screen'."
     );
 }
 
-#[cfg(all(feature = "terminal-buttons", feature = "screen"))]
+#[cfg(all(feature = "terminal-buttons", feature = "mock-screen"))]
 #[tokio::main]
 async fn main() {
     use home_power_monitor::agents::{
@@ -60,7 +60,7 @@ async fn main() {
     let mut active_power_w = 0.0_f32;
     loop {
         active_power_w = (active_power_w + 10.0) % 3000.0;
-        tokio::time::sleep(std::time::Duration::from_secs(100)).await;
+        tokio::time::sleep(std::time::Duration::from_secs(1)).await;
         postmaster::send(
             Addresses::Screen,
             Addresses::PowerMeter,

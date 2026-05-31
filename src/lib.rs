@@ -67,7 +67,7 @@ pub async fn setup_agents() {
     postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()).unwrap();
     #[cfg(feature = "database")]
     unimplemented!("Database agent is not yet implemented");
-    #[cfg(feature = "screen")]
+    #[cfg(feature = "mock-screen")]
     postmaster::register_agent!(
         Screen,
         ScreenAgent<MockScreen>,
