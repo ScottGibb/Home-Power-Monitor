@@ -1,6 +1,9 @@
 use embedded_hal::digital::OutputPin;
 use embedded_hal_async::delay::DelayNs;
-use liquid_crystal::{Async, BusBits, Layout, LiquidCrystal, Parallel, SendType::Text};
+use liquid_crystal::{
+    Async, BusBits, Layout, LiquidCrystal, Parallel,
+    SendType::{self, Text},
+};
 
 use crate::agents::screen::{
     screen::{Screen, ScreenData, ScreenMessage},
@@ -21,6 +24,7 @@ where
     interface: LcdInterface<T>,
     delay: D,
     screen_buffer: [[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
+    prev_screen_buffer: [[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
 }
 
 /// Pin mapping for LCD interface:
@@ -55,6 +59,7 @@ where
             interface,
             delay: config.delay,
             screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
+            prev_screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
         };
         // Show initialization message
         screen
@@ -75,7 +80,22 @@ where
 {
     async fn update_display(&mut self, screen_data: ScreenData) {
         update_screen_buffer(&screen_data, &mut self.screen_buffer);
-        self.write_to_screen_buffer().await;
+        let mut changed = false;
+        for row in 0..SCREEN_HEIGHT {
+            for col in 0..SCREEN_WIDTH as usize {
+                if self.screen_buffer[row][col] != self.prev_screen_buffer[row][col] {
+                    changed = true;
+                    break;
+                }
+            }
+            if changed {
+                break;
+            }
+        }
+        if changed {
+            self.write_to_screen_buffer().await;
+            self.prev_screen_buffer = self.screen_buffer;
+        }
         self.current_screen = screen_data;
     }
 
@@ -93,19 +113,22 @@ where
         let layout: Layout<SCREEN_WIDTH, SCREEN_HEIGHT> = Layout {
             addrs: [0x80, 0xC0],
         };
-        let lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout);
-        let mut lcd = lcd.asynch();
+        let mut lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout).asynch();
         // Add error handling for begin
-
-        let buffer_string = self
-            .screen_buffer
-            .iter()
-            .map(|row| row.iter().collect::<String>())
-            .collect::<Vec<String>>()
-            .join("\n");
         lcd.begin(&mut self.delay).await;
-        let screen_text = Text(&buffer_string.as_str());
 
-        lcd.write(&mut self.delay, screen_text).await;
+        for row in 0..SCREEN_HEIGHT {
+            for col in 0..SCREEN_WIDTH as usize {
+                let new_char = self.screen_buffer[row][col];
+                let old_char = self.prev_screen_buffer[row][col];
+                if new_char != old_char {
+                    // Move cursor and write only the changed character
+                    lcd.set_cursor(&mut self.delay, col as usize, row as u8)
+                        .await;
+                    lcd.write(&mut self.delay, SendType::Text(&new_char.to_string()))
+                        .await;
+                }
+            }
+        }
     }
 }
