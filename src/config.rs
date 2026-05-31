@@ -48,6 +48,8 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     receivers.push(Addresses::MQTT);
     #[cfg(feature = "mock-screen")]
     receivers.push(Addresses::Screen);
+    #[cfg(feature = "ftdi-screen")]
+    receivers.push(Addresses::Screen);
     power_meter_agent::Config {
         serial_port: "/dev/tty.usbserial-0001".to_string(),
         baud_rate: Baudrate::default(),

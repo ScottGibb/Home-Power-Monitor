@@ -7,7 +7,7 @@ impl std::fmt::Display for CenterError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CenterError::TooWide { string_len, width } => {
-                write!(f, "str({} > {})", string_len, width)
+                write!(f, "{}>{}", string_len, width)
             }
         }
     }
@@ -44,7 +44,7 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
     let lines: Vec<String> = match screen_data {
         ScreenData::Average(avg_power) => {
             let avg_power = avg_power.get::<watt>();
-            let title = match center_string("Average Power (W)", COLS) {
+            let title = match center_string("Avg Power (W)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
@@ -56,7 +56,7 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
         }
         ScreenData::Instantaneous(instant_power) => {
             let instant_power = instant_power.get::<watt>();
-            let title = match center_string("Instant Power (W)", COLS) {
+            let title = match center_string("Inst Power (W)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
@@ -68,7 +68,7 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
         }
         ScreenData::Daily(energy) => {
             let energy = energy.get::<kilowatt_hour>();
-            let title = match center_string("Daily Usage (kWh)", COLS) {
+            let title = match center_string("Daily (kWh)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
@@ -80,7 +80,7 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
         }
         ScreenData::Monthly(total_energy) => {
             let total_energy = total_energy.get::<kilowatt_hour>();
-            let title = match center_string("Monthly Usage (kWh)", COLS) {
+            let title = match center_string("Monthly (kWh)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
@@ -92,7 +92,7 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
         }
         ScreenData::Yearly(total_energy) => {
             let total_energy = total_energy.get::<kilowatt_hour>();
-            let title = match center_string("Yearly Usage (kWh)", COLS) {
+            let title = match center_string("Yearly (kWh)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };

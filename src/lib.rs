@@ -14,6 +14,14 @@ use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 
 #[cfg(feature = "mqtt")]
 use crate::config::get_mqtt_exporter_config;
+#[cfg(feature = "ftdi-screen")]
+use crate::{
+    agents::screen::{
+        ftdi_screen_agent::{Config, FtdiScreenAgent, SCREEN_HEIGHT, SCREEN_WIDTH},
+        screens::sync_ftdi_screen::FtdiScreen,
+    },
+    database::Database,
+};
 
 #[cfg(feature = "csv")]
 use crate::{
@@ -31,11 +39,9 @@ use crate::agents::{
     inputs::{
         buttons::terminal_command_agent::TerminalCommandAgent, power_meter_agent::PowerMeterAgent,
     },
+    screen::screen::ScreenData,
 };
-use crate::{
-    agents::screen::liquid_crystal_screen::LiquidCrystalScreen,
-    config::{get_power_meter_config, get_terminal_button_configs},
-};
+use crate::config::{get_power_meter_config, get_terminal_button_configs};
 
 // Not async thread safe
 // #[cfg(feature = "ftdi-screen")]
@@ -44,10 +50,13 @@ use crate::{
 // use ftdi_embedded_hal::OutputPin;
 
 use post_haste::init_postmaster;
+#[cfg(feature = "ftdi-screen")]
+use tokio::sync::mpsc;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
 
 use crate::agents::Payloads;
+
 init_postmaster!(Addresses, Payloads);
 
 pub fn init_tracing() {
@@ -63,6 +72,13 @@ pub fn print_metadata() {
     info!(is_dirty_build = %metadata::is_dirty(), "metadata");
     info!(tag_description = %metadata::tag_describe(), "metadata");
     info!(last_author = %metadata::last_author(), "metadata");
+}
+
+use std::sync::mpsc::Sender;
+
+#[cfg(feature = "ftdi-screen")]
+pub struct FtdiScreenChannel {
+    pub tx: Sender<[[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT]>,
 }
 
 pub async fn setup_agents() {
@@ -84,17 +100,9 @@ pub async fn setup_agents() {
         get_screen_agent_config().await
     )
     .unwrap();
-
-    // Not Async Thread Safe
-    // #[cfg(feature = "ftdi-screen")]
-    // postmaster::register_agent!(
-    //     Screen,
-    //     ScreenAgent<LiquidCrystalScreen<OutputPin<Device>>>,
-    //     get_ftdi_screen_agent_config().await
-    // )
-    // .unwrap();
 }
 
+#[cfg(feature = "terminal-buttons")]
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
     let agent = TerminalCommandAgent {
@@ -106,4 +114,28 @@ pub async fn setup_terminal_buttons() {
 
 pub async fn setup_gpio_buttons() {
     unimplemented!("GPIO button support is not yet implemented");
+}
+
+#[cfg(feature = "ftdi-screen")]
+pub async fn setup_ftdi_screen_agent() {
+    let (screen_tx, screen_rx) = mpsc::channel(100);
+
+    tokio::task::spawn_blocking(move || {
+        let mut ftdi_screen = FtdiScreen::new();
+        let mut screen_rx = screen_rx;
+        tokio::runtime::Handle::current().block_on(async {
+            while let Some(screen_buff) = screen_rx.recv().await {
+                ftdi_screen.update_display(screen_buff);
+            }
+        });
+    });
+    postmaster::register_agent!(
+        Screen,
+        FtdiScreenAgent,
+        Config {
+            database: Database {},
+            screen_tx
+        }
+    )
+    .unwrap();
 }
