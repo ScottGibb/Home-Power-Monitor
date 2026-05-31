@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-default = ["csv", "terminal-buttons", "screen", "mock-power-meter"]
+default = ["csv", "terminal-buttons", "screen", "mock-power-meter", "ftdi"]
 # default = []
 
 terminal-buttons = []
@@ -13,6 +13,7 @@ database = ["dep:tokio-postgres"]
 csv = ["dep:csv-async"]
 mqtt = ["dep:rumqttc"]
 screen = ["dep:liquid_crystal"]
+ftdi = ["dep:ftdi", "dep:ftdi-embedded-hal"]
 
 mock-power-meter = []
 
@@ -21,7 +22,11 @@ tokio-postgres = { version = "0.7", optional = true }
 rumqttc = { version = "0.25", optional = true }
 liquid_crystal = { version = "0.2", features = ["async"], optional = true }
 csv-async = { version = "1", optional = true, features = ["tokio"] }
-
+ftdi = { version = "0.1", optional = true }
+ftdi-embedded-hal = { version = "0.24", features = [
+    "libftd2xx",
+    "libftd2xx-static",
+], optional = true }
 
 jsy-mk-194-rs = { version = "0.1", default-features = false, features = [
     "tokio-async",
