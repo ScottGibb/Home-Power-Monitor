@@ -7,7 +7,7 @@ impl std::fmt::Display for CenterError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             CenterError::TooWide { string_len, width } => {
-                write!(f, "String too wide to fit ({} > {})", string_len, width)
+                write!(f, "str({} > {})", string_len, width)
             }
         }
     }
