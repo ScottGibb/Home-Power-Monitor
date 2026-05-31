@@ -4,7 +4,13 @@ version = "0.1.0"
 edition = "2024"
 
 [features]
-default = ["csv", "terminal-buttons", "screen", "mock-power-meter", "ftdi"]
+default = [
+    "csv",
+    "terminal-buttons",
+    "mock-power-meter",
+    "mock-screen",
+    "ftdi-screen",
+]
 # default = []
 
 terminal-buttons = []
@@ -12,8 +18,9 @@ gpio-buttons = []
 database = ["dep:tokio-postgres"]
 csv = ["dep:csv-async"]
 mqtt = ["dep:rumqttc"]
+mock-screen = []
 screen = ["dep:liquid_crystal"]
-ftdi = ["dep:ftdi", "dep:ftdi-embedded-hal"]
+ftdi-screen = ["dep:ftdi", "dep:ftdi-embedded-hal", "dep:liquid_crystal"]
 
 mock-power-meter = []
 

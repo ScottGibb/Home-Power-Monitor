@@ -12,7 +12,7 @@ use crate::agents::{
         power_meter_agent,
     },
 };
-#[cfg(feature = "screen")]
+#[cfg(feature = "mock-screen")]
 use crate::{
     agents::screen::{
         mock_screen::MockScreen,
@@ -36,7 +36,7 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     receivers.push(Addresses::CSV);
     #[cfg(feature = "mqtt")]
     receivers.push(Addresses::MQTT);
-    #[cfg(feature = "screen")]
+    #[cfg(feature = "mock-screen")]
     receivers.push(Addresses::Screen);
     power_meter_agent::Config {
         serial_port: "/dev/tty.usbserial-0001".to_string(),
@@ -60,7 +60,7 @@ pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
         port: 1883,
     }
 }
-#[cfg(feature = "screen")]
+#[cfg(feature = "mock-screen")]
 pub async fn get_screen_agent_config() -> screen_agent::Config<MockScreen> {
     let screen = MockScreen::new().await;
     screen_agent::Config {

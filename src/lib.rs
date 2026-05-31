@@ -19,7 +19,7 @@ use crate::config::get_mqtt_exporter_config;
 use crate::{
     agents::exports::csv_exporter_agent::CSVExporterAgent, config::get_csv_exporter_config,
 };
-#[cfg(feature = "screen")]
+#[cfg(feature = "mock-screen")]
 use crate::{
     agents::screen::{mock_screen::MockScreen, screen_agent::ScreenAgent},
     config::get_screen_agent_config,
