@@ -1,6 +1,6 @@
 use jsy_mk_194_rs::units::{Energy, Power};
 use post_haste::agent::{Agent, Inbox};
-use tracing::info;
+use tracing::{info, warn};
 
 use crate::{
     Addresses,
@@ -68,6 +68,17 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                             .update_display(ScreenData::Instantaneous(self.current_power))
                             .await;
                     };
+                }
+                Payloads::AveragePowerUpdate(reading) => {
+                    self.average_power = reading;
+                    if let ScreenData::Average(_) = self.screen.get_current_screen() {
+                        self.screen
+                            .update_display(ScreenData::Average(self.average_power))
+                            .await;
+                    };
+                }
+                _ => {
+                    warn!("ScreenAgent received an unknown message");
                 }
             }
         }

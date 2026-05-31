@@ -1,3 +1,4 @@
+#[cfg(feature = "ftdi-screen")]
 pub mod ftdi_screen_agent;
 pub mod screen_agent;
 pub mod screens;

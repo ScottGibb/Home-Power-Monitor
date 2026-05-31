@@ -1,11 +1,14 @@
 use ftdi::Device;
 use liquid_crystal::{BusBits, Layout, LiquidCrystal, SendType};
 
-use crate::agents::screen::{
-    ftdi_screen_agent::{SCREEN_HEIGHT, SCREEN_WIDTH},
-    screens::{delays::SyncDelay, liquid_crystal_screen::LcdInterface},
-    ui_display::ScreenData,
-    utils::update_screen_buffer,
+use crate::{
+    agents::screen::{
+        ftdi_screen_agent::{SCREEN_HEIGHT, SCREEN_WIDTH},
+        screens::{LcdInterface, delays::SyncDelay},
+        ui_display::ScreenData,
+        utils::update_screen_buffer,
+    },
+    postmaster,
 };
 
 pub struct FtdiScreen {

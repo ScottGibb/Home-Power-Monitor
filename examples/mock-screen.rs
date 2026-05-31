@@ -1,3 +1,12 @@
+use home_power_monitor::{
+    agents::{Payloads, inputs::power_meter_agent::PowerReading},
+    postmaster,
+};
+use jsy_mk_194_rs::{
+    types::{ChannelStatistics, PowerDirection},
+    units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, kilowatt_hour, volt, watt},
+};
+
 #[cfg(not(all(feature = "terminal-buttons", feature = "mock-screen")))]
 fn main() {
     panic!(
@@ -8,32 +17,20 @@ fn main() {
 #[cfg(all(feature = "terminal-buttons", feature = "mock-screen"))]
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::agents::{
-        Addresses,
-        inputs::{
-            Button,
-            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},
-        },
-        screen::mock_screen::MockScreen,
-    };
     use home_power_monitor::{
         agents::{
-            Payloads,
-            inputs::power_meter_agent::PowerReading,
-            screen::screen_agent::{Config, ScreenAgent},
+            Addresses,
+            inputs::{
+                Button,
+                buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},
+            },
+            screen::{
+                screen_agent::{Config, ScreenAgent},
+                screens::mock_screen::MockScreen,
+            },
         },
         database::Database,
-        postmaster,
     };
-    use jsy_mk_194_rs::{
-        types::ChannelStatistics,
-        units::{ElectricPotential, volt},
-    };
-    use jsy_mk_194_rs::{
-        types::PowerDirection,
-        units::{ElectricCurrent, Energy, Power, ampere, kilowatt_hour, watt},
-    };
-
     home_power_monitor::init_tracing();
 
     let mut keymap = TerminalButtonConfig::new();

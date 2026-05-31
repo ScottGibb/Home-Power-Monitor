@@ -29,19 +29,24 @@ use crate::{
 };
 #[cfg(feature = "mock-screen")]
 use crate::{
-    agents::screen::{mock_screen::MockScreen, screen_agent::ScreenAgent},
+    agents::screen::{screen_agent::ScreenAgent, screens::mock_screen::MockScreen},
     config::get_screen_agent_config,
 };
 
-use crate::agents::{
-    Addresses,
-    debug_agent::DebugAgent,
-    inputs::{
-        buttons::terminal_command_agent::TerminalCommandAgent, power_meter_agent::PowerMeterAgent,
-    },
-    screen::ui_display::ScreenData,
-};
 use crate::config::{get_power_meter_config, get_terminal_button_configs};
+use crate::{
+    agents::{
+        Addresses,
+        average_agent::{self, AverageAgent},
+        debug_agent::DebugAgent,
+        inputs::{
+            buttons::terminal_command_agent::TerminalCommandAgent,
+            power_meter_agent::PowerMeterAgent,
+        },
+        screen::ui_display::ScreenData,
+    },
+    config::get_average_agent_config,
+};
 
 // Not async thread safe
 // #[cfg(feature = "ftdi-screen")]
@@ -100,6 +105,7 @@ pub async fn setup_agents() {
         get_screen_agent_config().await
     )
     .unwrap();
+    postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()).unwrap();
 }
 
 #[cfg(feature = "terminal-buttons")]

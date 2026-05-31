@@ -14,16 +14,22 @@
 // - D7  -> FT232H D6
 // - A   -> 5V (backlight)
 // - K   -> GND
+#[cfg(not(feature = "ftdi-screen"))]
+fn main() {
+    panic!(
+        "This example requires the 'ftdi-screen' feature to be enabled. Please run with '--features ftdi-screen'."
+    );
+}
 
-use home_power_monitor::agents::screen::screens::delays::AsyncDelay;
-use liquid_crystal::Commands::{Clear, MoveLine2};
-use liquid_crystal::SendType::{Command, Text};
-use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
-
-use tracing::info;
-
+#[cfg(all(feature = "ftdi-screen"))]
 #[tokio::main]
 async fn main() {
+    use home_power_monitor::agents::screen::screens::delays::AsyncDelay;
+    use liquid_crystal::Commands::{Clear, MoveLine2};
+    use liquid_crystal::SendType::{Command, Text};
+    use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
+
+    use tracing::info;
     home_power_monitor::init_tracing();
     const BAUDRATE: u32 = 115200;
     const DEVICE_VID: u16 = 0x0403;

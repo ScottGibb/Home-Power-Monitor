@@ -1,0 +1,72 @@
+use std::collections::VecDeque;
+
+use jsy_mk_194_rs::units::{Power, watt};
+use post_haste::agent::Agent;
+use tracing::warn;
+
+use crate::{
+    agents::{Addresses, Payloads},
+    postmaster,
+};
+
+pub struct Config {
+    pub capacity: usize,
+    pub receivers: Vec<Addresses>,
+}
+
+pub struct AverageAgent {
+    address: Addresses,
+    raw_readings: VecDeque<Power>,
+    average_power: Power,
+    receivers: Vec<Addresses>,
+}
+
+impl Agent for AverageAgent {
+    type Address = Addresses;
+    type Message = crate::postmaster::Message;
+    type Config = Config;
+
+    async fn create(address: Self::Address, config: Self::Config) -> Self {
+        Self {
+            address,
+            raw_readings: VecDeque::with_capacity(config.capacity),
+            average_power: Power::default(),
+            receivers: config.receivers,
+        }
+    }
+
+    async fn run(mut self, mut inbox: post_haste::agent::Inbox<Self::Message>) -> ! {
+        loop {
+            let received_message = inbox.recv().await.unwrap();
+            match received_message.payload {
+                Payloads::PowerReading(reading) => {
+                    self.raw_readings.push_back(reading.reading.active_power);
+                    if self.raw_readings.len() > self.raw_readings.capacity() {
+                        self.raw_readings.pop_front();
+                    }
+                    // Calculate the average power
+                    let sum: Power = self.raw_readings.iter().cloned().sum();
+                    self.average_power = sum / (self.raw_readings.len() as f32);
+                    // Now send the average power update to the configured receivers
+                    for receiver in &self.receivers {
+                        match postmaster::send(
+                            *receiver,
+                            self.address,
+                            Payloads::AveragePowerUpdate(self.average_power),
+                        )
+                        .await
+                        {
+                            Ok(_) => {}
+                            Err(e) => {
+                                warn!(error = ?e, "Failed to send average power update");
+                            }
+                        }
+                    }
+                }
+                _ => {
+                    warn!(payload = ?received_message.payload, "AverageAgent received an unknown message");
+                }
+            }
+        }
+    }
+}

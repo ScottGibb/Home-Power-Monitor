@@ -79,6 +79,16 @@ impl Agent for FtdiScreenAgent {
                             .await;
                     };
                 }
+                Payloads::AveragePowerUpdate(reading) => {
+                    self.average_power = reading;
+                    if let ScreenData::Average(_) = self.get_current_screen() {
+                        self.update_display(ScreenData::Average(self.average_power))
+                            .await;
+                    };
+                }
+                _ => {
+                    warn!(payload = ?received_message.payload, "FtdiScreenAgent received an unknown message");
+                }
             }
         }
     }
