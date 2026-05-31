@@ -18,18 +18,18 @@
 use liquid_crystal::Commands::{Clear, MoveLine2};
 use liquid_crystal::SendType::{Command, Text};
 use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
-use std::thread::sleep;
-use std::time::Duration;
+
 use tracing::info;
 
 struct StdDelay;
-impl embedded_hal::delay::DelayNs for StdDelay {
-    fn delay_ns(&mut self, ns: u32) {
-        sleep(Duration::from_nanos(ns as u64));
+impl embedded_hal_async::delay::DelayNs for StdDelay {
+    async fn delay_ns(&mut self, ns: u32) {
+        tokio::time::sleep(tokio::time::Duration::from_nanos(ns as u64)).await;
     }
 }
 
-fn main() {
+#[tokio::main]
+async fn main() {
     home_power_monitor::init_tracing();
     let mut delay = StdDelay;
     const BAUDRATE: u32 = 115200;
@@ -59,15 +59,20 @@ fn main() {
     let layout: Layout<16, 2> = Layout {
         addrs: [0x80, 0xC0],
     };
-    let mut lcd = LiquidCrystal::new(&mut interface, BusBits::Bus4Bits, layout);
-    lcd.begin(&mut delay);
+    let lcd = LiquidCrystal::new(&mut interface, BusBits::Bus4Bits, layout);
+    let mut lcd = lcd.asynch();
+    lcd.begin(&mut delay).await;
     loop {
         info!("Writing to LCD...");
         lcd.write(&mut delay, Command(Clear))
+            .await
             .write(&mut delay, Text("hello World 1!"))
+            .await
             .write(&mut delay, Command(MoveLine2))
-            .write(&mut delay, Text("hello World 2!"));
+            .await
+            .write(&mut delay, Text("hello World 2!"))
+            .await;
 
-        sleep(Duration::from_secs(1));
+        tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
     }
 }
