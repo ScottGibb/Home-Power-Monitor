@@ -24,7 +24,7 @@ impl embedded_hal_async::delay::DelayNs for StdDelay {
 
 pub struct LiquidCrystalScreen<T>
 where
-    T: OutputPin + Send,
+    T: OutputPin,
 {
     current_screen: ScreenData,
     interface: LcdInterface<T>,
@@ -46,7 +46,7 @@ pub struct Config<T: OutputPin> {
 
 impl<T> LiquidCrystalScreen<T>
 where
-    T: OutputPin + Send,
+    T: OutputPin,
 {
     pub async fn new(config: Config<T>) -> Self {
         // Pin order: d1, d2, d3, d4, rs, en1, en2
@@ -77,7 +77,7 @@ where
 
 impl<T> Screen for LiquidCrystalScreen<T>
 where
-    T: OutputPin + Send,
+    T: OutputPin,
 {
     async fn update_display(&mut self, screen_data: ScreenData) {
         update_screen_buffer(&screen_data, &mut self.screen_buffer);
@@ -107,7 +107,7 @@ where
 
 impl<T> LiquidCrystalScreen<T>
 where
-    T: OutputPin + Send,
+    T: OutputPin,
 {
     async fn write_to_screen_buffer(&mut self) {
         let layout: Layout<SCREEN_WIDTH, SCREEN_HEIGHT> = Layout {

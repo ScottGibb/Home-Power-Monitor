@@ -32,7 +32,17 @@ use crate::agents::{
         buttons::terminal_command_agent::TerminalCommandAgent, power_meter_agent::PowerMeterAgent,
     },
 };
-use crate::config::{get_power_meter_config, get_terminal_button_configs};
+use crate::{
+    agents::screen::liquid_crystal_screen::LiquidCrystalScreen,
+    config::{get_power_meter_config, get_terminal_button_configs},
+};
+
+// Not async thread safe
+// #[cfg(feature = "ftdi-screen")]
+// use ftdi::Device;
+// #[cfg(feature = "ftdi-screen")]
+// use ftdi_embedded_hal::OutputPin;
+
 use post_haste::init_postmaster;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
@@ -74,6 +84,15 @@ pub async fn setup_agents() {
         get_screen_agent_config().await
     )
     .unwrap();
+
+    // Not Async Thread Safe
+    // #[cfg(feature = "ftdi-screen")]
+    // postmaster::register_agent!(
+    //     Screen,
+    //     ScreenAgent<LiquidCrystalScreen<OutputPin<Device>>>,
+    //     get_ftdi_screen_agent_config().await
+    // )
+    // .unwrap();
 }
 
 pub async fn setup_terminal_buttons() {

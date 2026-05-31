@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use crate::agents::exports::csv_exporter_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
+
 use crate::agents::{
     Addresses,
     inputs::{
@@ -21,7 +22,16 @@ use crate::{
     },
     database::Database,
 };
+// Not async thread safe
+// #[cfg(feature = "ftdi-screen")]
+// use crate::agents::screen::liquid_crystal_screen::{self, LiquidCrystalScreen};
+// #[cfg(feature = "ftdi-screen")]
+// use ftdi::Device;
+// #[cfg(feature = "ftdi-screen")]
+// use ftdi_embedded_hal::OutputPin;
+
 use jsy_mk_194_rs::types::Baudrate;
+use tracing::info;
 
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {
     let mut key_map = TerminalButtonConfig::new();
@@ -68,3 +78,36 @@ pub async fn get_screen_agent_config() -> screen_agent::Config<MockScreen> {
         database: Database {},
     }
 }
+
+// Not Async Thread Safe
+// #[cfg(feature = "ftdi-screen")]
+// pub async fn get_ftdi_screen_agent_config()
+// -> screen_agent::Config<LiquidCrystalScreen<OutputPin<Device>>> {
+//     const BAUDRATE: u32 = 115200;
+//     const DEVICE_VID: u16 = 0x0403;
+//     const DEVICE_PID: u16 = 0x6014;
+//     info!("Initializing FTDI device...");
+//     let device = ftdi::find_by_vid_pid(DEVICE_VID, DEVICE_PID)
+//         .interface(ftdi::Interface::A)
+//         .open()
+//         .unwrap();
+//     info!("FTDI device initialized");
+//     let hal = match ftdi_embedded_hal::FtHal::init_freq(device, BAUDRATE) {
+//         Ok(hal) => hal,
+//         Err(e) => panic!("Failed to initialize FTDI HAL: {:?}", e),
+//     };
+//     let config = liquid_crystal_screen::Config {
+//         rs: hal.c0().unwrap(),
+//         en1: hal.c1().unwrap(),
+//         en2: hal.c2().unwrap(),
+//         d1: hal.ad1().unwrap(),
+//         d2: hal.ad2().unwrap(),
+//         d3: hal.ad3().unwrap(),
+//         d4: hal.ad4().unwrap(),
+//     };
+//     let screen = LiquidCrystalScreen::new(config).await;
+//     screen_agent::Config {
+//         screen,
+//         database: Database {},
+//     }
+// }
