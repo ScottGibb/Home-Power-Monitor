@@ -39,7 +39,7 @@ use crate::agents::{
     inputs::{
         buttons::terminal_command_agent::TerminalCommandAgent, power_meter_agent::PowerMeterAgent,
     },
-    screen::screen::ScreenData,
+    screen::ui_display::ScreenData,
 };
 use crate::config::{get_power_meter_config, get_terminal_button_configs};
 

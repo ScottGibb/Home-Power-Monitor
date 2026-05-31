@@ -3,8 +3,8 @@ use liquid_crystal::{BusBits, Layout, LiquidCrystal, SendType};
 
 use crate::agents::screen::{
     ftdi_screen_agent::{SCREEN_HEIGHT, SCREEN_WIDTH},
-    screen::ScreenData,
     screens::{delays::SyncDelay, liquid_crystal_screen::LcdInterface},
+    ui_display::ScreenData,
     utils::update_screen_buffer,
 };
 

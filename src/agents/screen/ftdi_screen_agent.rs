@@ -15,7 +15,7 @@ use crate::{
     agents::{
         Addresses, Payloads,
         inputs::Button,
-        screen::screen::{Screen, ScreenData, ScreenMessage},
+        screen::ui_display::{ScreenData, ScreenMessage, UIDisplay},
     },
     database::Database,
 };
@@ -115,7 +115,7 @@ impl FtdiScreenAgent {
     }
 }
 
-impl Screen for FtdiScreenAgent {
+impl UIDisplay for FtdiScreenAgent {
     async fn update_display(&mut self, screen_data: ScreenData) {
         match self.screen_tx.send(screen_data.clone()).await {
             Ok(()) => {

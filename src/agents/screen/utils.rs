@@ -32,7 +32,7 @@ pub fn center_string(s: &str, size: usize) -> Result<String, CenterError> {
 
 use std::vec;
 
-use super::screen::{ScreenData, ScreenMessage};
+use super::ui_display::{ScreenData, ScreenMessage};
 use jsy_mk_194_rs::units::{kilowatt, kilowatt_hour, watt};
 
 /// Converts ScreenData into a char array for display.

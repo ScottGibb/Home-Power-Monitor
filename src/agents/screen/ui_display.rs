@@ -1,6 +1,6 @@
 use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
 
-pub trait Screen {
+pub trait UIDisplay {
     fn update_display(&mut self, screen_data: ScreenData) -> impl std::future::Future<Output = ()>;
     fn get_current_screen(&self) -> ScreenData;
 }

@@ -5,7 +5,7 @@ pub mod screen;
 
 use crate::agents::{
     inputs::{Button, power_meter_agent::PowerReading},
-    screen::screen::ScreenMessage,
+    screen::ui_display::ScreenMessage,
 };
 
 #[derive(Debug, Clone, PartialEq)]

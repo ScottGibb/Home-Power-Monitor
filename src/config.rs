@@ -17,8 +17,8 @@ use crate::agents::{
 use crate::{
     agents::screen::{
         mock_screen::MockScreen,
-        screen::{Screen, ScreenData},
         screen_agent,
+        ui_display::{ScreenData, UIDisplay},
     },
     database::Database,
 };

@@ -15,7 +15,7 @@
 // - A   -> 5V (backlight)
 // - K   -> GND
 
-use home_power_monitor::agents::screen::screens::liquid_crystal_screen::StdDelay;
+use home_power_monitor::agents::screen::screens::delays::AsyncDelay;
 use liquid_crystal::Commands::{Clear, MoveLine2};
 use liquid_crystal::SendType::{Command, Text};
 use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
@@ -54,7 +54,7 @@ async fn main() {
     };
     let lcd = LiquidCrystal::new(&mut interface, BusBits::Bus4Bits, layout);
     let mut lcd = lcd.asynch();
-    let mut delay = StdDelay;
+    let mut delay = AsyncDelay;
     lcd.begin(&mut delay).await;
     loop {
         info!("Writing to LCD...");

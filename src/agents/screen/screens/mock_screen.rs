@@ -2,7 +2,7 @@ use jsy_mk_194_rs::units::{kilowatt, kilowatt_hour, watt};
 use tracing::info;
 
 use crate::agents::screen::{
-    screen::{Screen, ScreenData, ScreenMessage},
+    ui_display::{ScreenData, ScreenMessage, UIDisplay},
     utils::update_screen_buffer,
 };
 use std::io::{self, Write};
@@ -39,7 +39,7 @@ impl Drop for MockScreen {
     }
 }
 
-impl Screen for MockScreen {
+impl UIDisplay for MockScreen {
     async fn update_display(&mut self, screen_data: ScreenData) -> () {
         update_screen_buffer(&screen_data, &mut self.screen_buffer);
         self.write_to_screen_buffer();

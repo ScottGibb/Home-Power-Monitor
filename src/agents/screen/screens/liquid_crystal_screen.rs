@@ -6,7 +6,8 @@ use liquid_crystal::{
 };
 
 use crate::agents::screen::{
-    screen::{Screen, ScreenData, ScreenMessage},
+    screens::delays::AsyncDelay,
+    ui_display::{ScreenData, ScreenMessage, UIDisplay},
     utils::update_screen_buffer,
 };
 
@@ -14,13 +15,6 @@ const SCREEN_WIDTH: u8 = 16;
 const SCREEN_HEIGHT: usize = 2;
 
 pub type LcdInterface<T> = Parallel<T, T, T, T, T, T, T>;
-
-pub struct StdDelay;
-impl embedded_hal_async::delay::DelayNs for StdDelay {
-    async fn delay_ns(&mut self, ns: u32) {
-        tokio::time::sleep(tokio::time::Duration::from_nanos(ns as u64)).await;
-    }
-}
 
 pub struct LiquidCrystalScreen<T>
 where
@@ -75,7 +69,7 @@ where
     }
 }
 
-impl<T> Screen for LiquidCrystalScreen<T>
+impl<T> UIDisplay for LiquidCrystalScreen<T>
 where
     T: OutputPin,
 {
@@ -115,7 +109,7 @@ where
         };
         let mut lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout).asynch();
         // Add error handling for begin
-        let mut delay = StdDelay;
+        let mut delay = AsyncDelay;
         lcd.begin(&mut delay).await;
 
         for row in 0..SCREEN_HEIGHT {

@@ -9,14 +9,14 @@ use crate::{
         inputs::Button,
         screen::{
             self,
-            screen::{Screen, ScreenData},
+            ui_display::{ScreenData, UIDisplay},
         },
     },
     database::Database,
     postmaster,
 };
 
-pub struct ScreenAgent<S: Screen> {
+pub struct ScreenAgent<S: UIDisplay> {
     _address: Addresses,
     screen: S,
     database: Database,
@@ -24,11 +24,11 @@ pub struct ScreenAgent<S: Screen> {
     average_power: Power,
 }
 
-pub struct Config<S: Screen> {
+pub struct Config<S: UIDisplay> {
     pub screen: S,
     pub database: Database,
 }
-impl<S: Screen> Agent for ScreenAgent<S> {
+impl<S: UIDisplay> Agent for ScreenAgent<S> {
     type Address = Addresses;
     type Message = postmaster::Message;
     type Config = Config<S>;
@@ -74,7 +74,7 @@ impl<S: Screen> Agent for ScreenAgent<S> {
     }
 }
 
-impl<S: Screen> ScreenAgent<S> {
+impl<S: UIDisplay> ScreenAgent<S> {
     pub fn next(&self, current_screen: ScreenData) -> ScreenData {
         match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
