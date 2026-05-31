@@ -15,23 +15,16 @@
 // - A   -> 5V (backlight)
 // - K   -> GND
 
+use home_power_monitor::agents::screen::liquid_crystal_screen::StdDelay;
 use liquid_crystal::Commands::{Clear, MoveLine2};
 use liquid_crystal::SendType::{Command, Text};
 use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
 
 use tracing::info;
 
-struct StdDelay;
-impl embedded_hal_async::delay::DelayNs for StdDelay {
-    async fn delay_ns(&mut self, ns: u32) {
-        tokio::time::sleep(tokio::time::Duration::from_nanos(ns as u64)).await;
-    }
-}
-
 #[tokio::main]
 async fn main() {
     home_power_monitor::init_tracing();
-    let mut delay = StdDelay;
     const BAUDRATE: u32 = 115200;
     const DEVICE_VID: u16 = 0x0403;
     const DEVICE_PID: u16 = 0x6014;
@@ -61,6 +54,7 @@ async fn main() {
     };
     let lcd = LiquidCrystal::new(&mut interface, BusBits::Bus4Bits, layout);
     let mut lcd = lcd.asynch();
+    let mut delay = StdDelay;
     lcd.begin(&mut delay).await;
     loop {
         info!("Writing to LCD...");

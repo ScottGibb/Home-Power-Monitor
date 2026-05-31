@@ -15,21 +15,26 @@ const SCREEN_HEIGHT: usize = 2;
 
 type LcdInterface<T> = Parallel<T, T, T, T, T, T, T>;
 
-pub struct LiquidCrystalScreen<T, D>
+pub struct StdDelay;
+impl embedded_hal_async::delay::DelayNs for StdDelay {
+    async fn delay_ns(&mut self, ns: u32) {
+        tokio::time::sleep(tokio::time::Duration::from_nanos(ns as u64)).await;
+    }
+}
+
+pub struct LiquidCrystalScreen<T>
 where
     T: OutputPin + Send,
-    D: DelayNs + Send,
 {
     current_screen: ScreenData,
     interface: LcdInterface<T>,
-    delay: D,
     screen_buffer: [[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
     prev_screen_buffer: [[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
 }
 
 /// Pin mapping for LCD interface:
 /// d1, d2, d3, d4, rs, en1, en2
-pub struct Config<T: OutputPin, D: DelayNs> {
+pub struct Config<T: OutputPin> {
     pub rs: T,
     pub en1: T,
     pub en2: T,
@@ -37,15 +42,13 @@ pub struct Config<T: OutputPin, D: DelayNs> {
     pub d2: T,
     pub d3: T,
     pub d4: T,
-    pub delay: D,
 }
 
-impl<T, D> LiquidCrystalScreen<T, D>
+impl<T> LiquidCrystalScreen<T>
 where
     T: OutputPin + Send,
-    D: DelayNs + Send,
 {
-    pub async fn new(config: Config<T, D>) -> Self {
+    pub async fn new(config: Config<T>) -> Self {
         // Pin order: d1, d2, d3, d4, rs, en1, en2
         let interface = LcdInterface::new(
             config.d1, config.d2, config.d3, config.d4, config.rs, config.en1, config.en2,
@@ -57,7 +60,6 @@ where
                 content: "".to_string(),
             }),
             interface,
-            delay: config.delay,
             screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
             prev_screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
         };
@@ -73,10 +75,9 @@ where
     }
 }
 
-impl<T, D> Screen for LiquidCrystalScreen<T, D>
+impl<T> Screen for LiquidCrystalScreen<T>
 where
     T: OutputPin + Send,
-    D: DelayNs + Send,
 {
     async fn update_display(&mut self, screen_data: ScreenData) {
         update_screen_buffer(&screen_data, &mut self.screen_buffer);
@@ -104,10 +105,9 @@ where
     }
 }
 
-impl<T, D> LiquidCrystalScreen<T, D>
+impl<T> LiquidCrystalScreen<T>
 where
     T: OutputPin + Send,
-    D: DelayNs + Send,
 {
     async fn write_to_screen_buffer(&mut self) {
         let layout: Layout<SCREEN_WIDTH, SCREEN_HEIGHT> = Layout {
@@ -115,7 +115,8 @@ where
         };
         let mut lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout).asynch();
         // Add error handling for begin
-        lcd.begin(&mut self.delay).await;
+        let mut delay = StdDelay;
+        lcd.begin(&mut delay).await;
 
         for row in 0..SCREEN_HEIGHT {
             for col in 0..SCREEN_WIDTH as usize {
@@ -123,9 +124,8 @@ where
                 let old_char = self.prev_screen_buffer[row][col];
                 if new_char != old_char {
                     // Move cursor and write only the changed character
-                    lcd.set_cursor(&mut self.delay, col as usize, row as u8)
-                        .await;
-                    lcd.write(&mut self.delay, SendType::Text(&new_char.to_string()))
+                    lcd.set_cursor(&mut delay, col as usize, row as u8).await;
+                    lcd.write(&mut delay, SendType::Text(&new_char.to_string()))
                         .await;
                 }
             }
