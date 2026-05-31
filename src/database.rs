@@ -4,40 +4,17 @@ pub struct Database {
     // Placeholder for database connection and state
 }
 
-pub struct MonthlyEnergy {
-    pub total_energy: Energy,
-    pub daily_low: Energy,
-    pub daily_avg: Energy,
-    pub daily_high: Energy,
-}
-pub struct YearlyEnergy {
-    pub lowest_day: Energy,
-    pub avg_day: Energy,
-    pub highest_day: Energy,
-    pub total_energy: Energy,
-}
-
 impl Database {
     pub fn get_daily_energy(&self) -> Energy {
         // Placeholder for fetching daily energy data from the database
         Energy::new::<watt_hour>(-1.0)
     }
-    pub fn get_monthly_energy(&self) -> MonthlyEnergy {
+    pub fn get_monthly_energy(&self) -> Energy {
         // Placeholder for fetching monthly energy data from the database
-        MonthlyEnergy {
-            total_energy: Energy::new::<watt_hour>(-1.0),
-            daily_low: Energy::new::<watt_hour>(-1.0),
-            daily_avg: Energy::new::<watt_hour>(-1.0),
-            daily_high: Energy::new::<watt_hour>(-1.0),
-        }
+        Energy::new::<watt_hour>(-1.0)
     }
-    pub fn get_yearly_energy(&self) -> YearlyEnergy {
+    pub fn get_yearly_energy(&self) -> Energy {
         // Placeholder for fetching yearly energy data from the database
-        YearlyEnergy {
-            lowest_day: Energy::new::<watt_hour>(-1.0),
-            avg_day: Energy::new::<watt_hour>(-1.0),
-            highest_day: Energy::new::<watt_hour>(-1.0),
-            total_energy: Energy::new::<watt_hour>(-1.0),
-        }
+        Energy::new::<watt_hour>(-1.0)
     }
 }
