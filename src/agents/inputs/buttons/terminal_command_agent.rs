@@ -23,8 +23,8 @@ impl TerminalCommandAgent {
         let mut reader = BufReader::new(stdin).lines();
 
         loop {
-            if let Ok(Some(line)) = reader.next_line().await {
-                if let Some(button) = self.keymap.get(&line) {
+            if let Ok(Some(line)) = reader.next_line().await
+                && let Some(button) = self.keymap.get(&line) {
                     trace!(key = %line, "ButtonAgent detected a button press");
                     for receiver in &self.receivers {
                         match postmaster::send(
@@ -39,7 +39,6 @@ impl TerminalCommandAgent {
                         }
                     }
                 }
-            }
         }
     }
 }

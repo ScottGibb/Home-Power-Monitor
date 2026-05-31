@@ -63,24 +63,10 @@ impl<S: Screen> Agent for ScreenAgent<S> {
                 Payloads::PowerReading(reading) => {
                     // Update Internal Power State
                     self.current_power = reading.reading.active_power;
-                    match self.screen.get_current_screen() {
-                        ScreenData::Instantaneous(_) => {
-                            self.screen
-                                .update_display(ScreenData::Instantaneous(self.current_power))
-                                .await;
-                        }
-                        ScreenData::Daily {
-                            current_power: _,
-                            energy: _,
-                        } => {
-                            self.screen
-                                .update_display(ScreenData::Daily {
-                                    current_power: self.current_power,
-                                    energy: self.database.get_daily_energy(),
-                                })
-                                .await;
-                        }
-                        _ => (),
+                    if let ScreenData::Instantaneous(_) = self.screen.get_current_screen() {
+                        self.screen
+                            .update_display(ScreenData::Instantaneous(self.current_power))
+                            .await;
                     };
                 }
             }
@@ -92,46 +78,28 @@ impl<S: Screen> ScreenAgent<S> {
     pub fn next(&self, current_screen: ScreenData) -> ScreenData {
         match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
-            ScreenData::Average(_) => ScreenData::Daily {
-                current_power: self.current_power,
-                energy: self.database.get_daily_energy(),
-            },
-            ScreenData::Daily { .. } => ScreenData::Monthly {
-                total_energy: self.database.get_monthly_energy().total_energy,
-                daily_low: self.database.get_monthly_energy().daily_low,
-                daily_avg: self.database.get_monthly_energy().daily_avg,
-                daily_high: self.database.get_monthly_energy().daily_high,
-            },
-            ScreenData::Monthly { .. } => ScreenData::Yearly {
-                lowest_day: self.database.get_yearly_energy().lowest_day,
-                avg_day: self.database.get_yearly_energy().avg_day,
-                highest_day: self.database.get_yearly_energy().highest_day,
-                total_energy: self.database.get_yearly_energy().total_energy,
-            },
-            ScreenData::Yearly { .. } => ScreenData::Instantaneous(self.current_power),
+            ScreenData::Average(_) => ScreenData::Daily(self.database.get_daily_energy()),
+            ScreenData::Daily(_) => {
+                ScreenData::Monthly(self.database.get_monthly_energy().total_energy)
+            }
+            ScreenData::Monthly(_) => {
+                ScreenData::Yearly(self.database.get_yearly_energy().total_energy)
+            }
+            ScreenData::Yearly(_) => ScreenData::Instantaneous(self.current_power),
             _ => ScreenData::Instantaneous(self.current_power),
         }
     }
     pub fn previous(&self, current_screen: ScreenData) -> ScreenData {
         match current_screen {
             ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
-            ScreenData::Instantaneous(_) => ScreenData::Yearly {
-                lowest_day: self.database.get_yearly_energy().lowest_day,
-                avg_day: self.database.get_yearly_energy().avg_day,
-                highest_day: self.database.get_yearly_energy().highest_day,
-                total_energy: self.database.get_yearly_energy().total_energy,
-            },
-            ScreenData::Daily { .. } => ScreenData::Average(self.average_power),
-            ScreenData::Monthly { .. } => ScreenData::Daily {
-                current_power: self.current_power,
-                energy: self.database.get_daily_energy(),
-            },
-            ScreenData::Yearly { .. } => ScreenData::Monthly {
-                total_energy: self.database.get_monthly_energy().total_energy,
-                daily_low: self.database.get_monthly_energy().daily_low,
-                daily_avg: self.database.get_monthly_energy().daily_avg,
-                daily_high: self.database.get_monthly_energy().daily_high,
-            },
+            ScreenData::Instantaneous(_) => {
+                ScreenData::Yearly(self.database.get_yearly_energy().total_energy)
+            }
+            ScreenData::Daily(_) => ScreenData::Average(self.average_power),
+            ScreenData::Monthly(_) => ScreenData::Daily(self.database.get_daily_energy()),
+            ScreenData::Yearly(_) => {
+                ScreenData::Monthly(self.database.get_monthly_energy().total_energy)
+            }
             _ => ScreenData::Instantaneous(self.current_power),
         }
     }
