@@ -99,12 +99,8 @@ impl FtdiScreenAgent {
         match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
             ScreenData::Average(_) => ScreenData::Daily(self.database.get_daily_energy()),
-            ScreenData::Daily(_) => {
-                ScreenData::Monthly(self.database.get_monthly_energy().total_energy)
-            }
-            ScreenData::Monthly(_) => {
-                ScreenData::Yearly(self.database.get_yearly_energy().total_energy)
-            }
+            ScreenData::Daily(_) => ScreenData::Monthly(self.database.get_monthly_energy()),
+            ScreenData::Monthly(_) => ScreenData::Yearly(self.database.get_yearly_energy()),
             ScreenData::Yearly(_) => ScreenData::Instantaneous(self.current_power),
             _ => ScreenData::Instantaneous(self.current_power),
         }
@@ -112,14 +108,10 @@ impl FtdiScreenAgent {
     pub fn previous(&self, current_screen: ScreenData) -> ScreenData {
         match current_screen {
             ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
-            ScreenData::Instantaneous(_) => {
-                ScreenData::Yearly(self.database.get_yearly_energy().total_energy)
-            }
+            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.database.get_yearly_energy()),
             ScreenData::Daily(_) => ScreenData::Average(self.average_power),
             ScreenData::Monthly(_) => ScreenData::Daily(self.database.get_daily_energy()),
-            ScreenData::Yearly(_) => {
-                ScreenData::Monthly(self.database.get_monthly_energy().total_energy)
-            }
+            ScreenData::Yearly(_) => ScreenData::Monthly(self.database.get_monthly_energy()),
             _ => ScreenData::Instantaneous(self.current_power),
         }
     }
