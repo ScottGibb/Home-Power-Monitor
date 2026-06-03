@@ -5,7 +5,6 @@ use home_power_monitor::{init_tracing, print_metadata, setup_agents};
 #[tokio::main]
 async fn main() {
     init_tracing();
-    setup_agents().await;
 
     #[cfg(feature = "ftdi-screen")]
     setup_ftdi_screen_agent().await;
@@ -16,5 +15,6 @@ async fn main() {
     home_power_monitor::setup_gpio_buttons().await;
     print_metadata();
 
+    setup_agents().await;
     tokio::signal::ctrl_c().await.unwrap();
 }
