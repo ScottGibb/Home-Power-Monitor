@@ -1,3 +1,5 @@
+use home_power_monitor::postmaster;
+
 #[cfg(not(feature = "mqtt"))]
 fn main() {
     panic!(
@@ -10,9 +12,11 @@ fn main() {
 async fn main() {
     use home_power_monitor::postmaster;
 
-    use home_power_monitor::agents::{Addresses, Payloads};
     use home_power_monitor::agents::{
-        exports::mqtt_exporter_agent::{self, MQTTExporterAgent},
+        Addresses, Payloads, exports::mqtt_exporter_agent::MQTTExporterAgent,
+    };
+    use home_power_monitor::agents::{
+        exports::mqtt_exporter_agent::{self},
         inputs::power_meter_agent::PowerReading,
     };
     use jsy_mk_194_rs::{
