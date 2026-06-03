@@ -1,7 +1,7 @@
 use jsy_mk_194_rs::units::{Energy, kilowatt_hour, watt_hour};
 use post_haste::agent::{Agent, Inbox};
 use rust_decimal::{Decimal, prelude::FromPrimitive};
-use tracing::warn;
+use tracing::{info, warn};
 use uom::si::{
     f32::Time,
     time::{hour, second},
@@ -57,9 +57,11 @@ impl Agent for AccumalatorAgent {
                 Payloads::PowerReading(reading) => {
                     self.calculate_accumulated_cost_and_energy(reading).await;
                     self.send_update_to_receivers().await;
+
+                    self.is_midnight_update().await;
                 }
                 _ => {
-                    warn!(payload = ?received_message.payload, "AverageAgent received an unknown message");
+                    warn!(payload = ?received_message.payload, "AccumlatorAgent received an unknown message");
                 }
             }
         }
@@ -103,6 +105,17 @@ impl AccumalatorAgent {
                 Err(e) => {
                     warn!(error = ?e, "Failed to send accumulated update");
                 }
+            }
+        }
+    }
+    async fn is_midnight_update(&mut self) {
+        if let Some(last_timestamp) = self.last_reading_timestamp {
+            let now = chrono::Utc::now();
+            if last_timestamp.date_naive() != now.date_naive() {
+                // It's a new day, reset accumulated cost and energy
+                self.accumulated_cost = Decimal::default();
+                self.accumulated_energy = Energy::default();
+                info!("Midnight update: Reset accumulated cost and energy");
             }
         }
     }
