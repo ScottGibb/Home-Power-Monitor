@@ -1,6 +1,4 @@
-use std::collections::VecDeque;
-
-use jsy_mk_194_rs::units::{Energy, Power, kilowatt, kilowatt_hour, watt, watt_hour};
+use jsy_mk_194_rs::units::{Energy, kilowatt_hour, watt_hour};
 use post_haste::agent::{Agent, Inbox};
 use rust_decimal::{Decimal, prelude::FromPrimitive};
 use tracing::warn;
@@ -10,7 +8,7 @@ use uom::si::{
 };
 
 use crate::{
-    agents::{Addresses, Payloads},
+    agents::{Addresses, Payloads, inputs::power_meter_agent::PowerReading},
     postmaster,
 };
 
@@ -57,45 +55,53 @@ impl Agent for AccumalatorAgent {
             let received_message = inbox.recv().await.unwrap();
             match received_message.payload {
                 Payloads::PowerReading(reading) => {
-                    // Time since last reading
-                    let now = reading.timestamp;
-                    let previous_timestamp = self.last_reading_timestamp.unwrap_or(now);
-                    let delta_seconds = (now - previous_timestamp).num_seconds() as f32;
-                    let delta_seconds = Time::new::<second>(delta_seconds);
-
-                    self.last_reading_timestamp = Some(now);
-
-                    // Calculate energy used since last reading
-                    let energy_used = reading.reading.active_power * delta_seconds;
-                    self.accumulated_energy += energy_used;
-
-                    // Calculate cost since last reading
-                    let energy_kwh = energy_used.get::<kilowatt_hour>();
-                    let energy_kwh = Decimal::from_f32(energy_kwh).expect("valid kWh");
-                    let cost_used = energy_kwh * self.tarrif;
-                    self.accumulated_cost += cost_used;
-
-                    // Now send the updated accumulated cost and energy to the configured receivers
-                    for receiver in &self.receivers {
-                        match postmaster::send(
-                            *receiver,
-                            self.address,
-                            Payloads::AccumalatedEnergyUpdate(AccumulatedEnergyUpdate {
-                                cost: self.accumulated_cost,
-                                energy: self.accumulated_energy,
-                            }),
-                        )
-                        .await
-                        {
-                            Ok(_) => {}
-                            Err(e) => {
-                                warn!(error = ?e, "Failed to send accumulated update");
-                            }
-                        }
-                    }
+                    self.calculate_accumulated_cost_and_energy(reading).await;
+                    self.send_update_to_receivers().await;
                 }
                 _ => {
                     warn!(payload = ?received_message.payload, "AverageAgent received an unknown message");
+                }
+            }
+        }
+    }
+}
+
+impl AccumalatorAgent {
+    async fn calculate_accumulated_cost_and_energy(&mut self, reading: PowerReading) {
+        // Time since last reading
+        let now = reading.timestamp;
+        let previous_timestamp = self.last_reading_timestamp.unwrap_or(now);
+        let delta_seconds = (now - previous_timestamp).num_seconds() as f32;
+        let delta_seconds = Time::new::<second>(delta_seconds);
+
+        self.last_reading_timestamp = Some(now);
+
+        // Calculate energy used since last reading
+        let energy_used = reading.reading.active_power * delta_seconds;
+        self.accumulated_energy += energy_used;
+
+        // Calculate cost since last reading
+        let energy_kwh = energy_used.get::<kilowatt_hour>();
+        let energy_kwh = Decimal::from_f32(energy_kwh).expect("valid kWh");
+        let cost_used = energy_kwh * self.tarrif;
+        self.accumulated_cost += cost_used;
+    }
+    async fn send_update_to_receivers(&self) {
+        // Now send the updated accumulated cost and energy to the configured receivers
+        for receiver in &self.receivers {
+            match postmaster::send(
+                *receiver,
+                self.address,
+                Payloads::AccumalatedEnergyUpdate(AccumulatedEnergyUpdate {
+                    cost: self.accumulated_cost,
+                    energy: self.accumulated_energy,
+                }),
+            )
+            .await
+            {
+                Ok(_) => {}
+                Err(e) => {
+                    warn!(error = ?e, "Failed to send accumulated update");
                 }
             }
         }
