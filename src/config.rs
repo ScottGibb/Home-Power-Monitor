@@ -67,7 +67,7 @@ pub fn get_csv_exporter_config() -> csv_exporter_agent::Config {
 #[cfg(feature = "mqtt")]
 pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
     mqtt_exporter_agent::Config {
-        server_address: "127.0.0.1".to_string(),
+        server_address: "192.168.0.68".to_string(),
         port: 1883,
     }
 }
@@ -78,6 +78,7 @@ pub async fn get_screen_agent_config() -> screen_agent::Config<MockScreen> {
 }
 pub fn get_average_agent_config() -> average_agent::Config {
     let mut receivers = Vec::new();
+    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     receivers.push(Addresses::Screen);
     average_agent::Config {
         capacity: 60,
@@ -86,6 +87,7 @@ pub fn get_average_agent_config() -> average_agent::Config {
 }
 pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let mut receivers = Vec::new();
+    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     receivers.push(Addresses::Screen);
     accumalator_agent::Config {
         receivers,
