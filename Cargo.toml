@@ -10,12 +10,13 @@ default = [
     "mock-power-meter",
     # "mock-screen",
     "ftdi-screen",
+    "database",
 ]
 # default = []
 
 terminal-buttons = []
 gpio-buttons = []
-database = ["dep:tokio-postgres"]
+database = ["dep:tokio-postgres", "dep:refinery"]
 csv = ["dep:csv-async"]
 mqtt = ["dep:rumqttc"]
 mock-screen = []
@@ -38,6 +39,7 @@ ftdi-embedded-hal = { version = "0.24", features = [
 jsy-mk-194-rs = { version = "0.1", default-features = false, features = [
     "tokio-async",
 ] }
+refinery = { version = "0.9.1", features = ["tokio-postgres"], optional = true }
 
 tokio = "1"
 tokio-serial = "5"

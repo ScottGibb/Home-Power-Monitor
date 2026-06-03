@@ -2,6 +2,8 @@ use std::path::PathBuf;
 
 #[cfg(feature = "csv")]
 use crate::agents::exports::csv_exporter_agent;
+#[cfg(feature = "database")]
+use crate::agents::exports::database_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
 
@@ -40,6 +42,8 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     receivers.push(Addresses::Screen);
     #[cfg(feature = "ftdi-screen")]
     receivers.push(Addresses::Screen);
+    #[cfg(feature = "database")]
+    receivers.push(Addresses::Database);
     power_meter_agent::Config {
         serial_port: "/dev/tty.usbserial-0001".to_string(),
         baud_rate: Baudrate::default(),
@@ -77,4 +81,9 @@ pub fn get_average_agent_config() -> average_agent::Config {
         capacity: 60,
         receivers,
     }
+}
+
+#[cfg(feature = "database")]
+pub fn get_database_agent_config() -> database_agent::Config {
+    database_agent::Config {}
 }

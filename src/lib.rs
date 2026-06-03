@@ -14,6 +14,8 @@ use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 
 #[cfg(feature = "mqtt")]
 use crate::config::get_mqtt_exporter_config;
+#[cfg(feature = "database")]
+use crate::{agents::exports::database_agent::DatabaseAgent, config::get_database_agent_config};
 #[cfg(feature = "ftdi-screen")]
 use crate::{
     agents::screen::{
@@ -97,7 +99,7 @@ pub async fn setup_agents() {
     #[cfg(feature = "mqtt")]
     postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()).unwrap();
     #[cfg(feature = "database")]
-    unimplemented!("Database agent is not yet implemented");
+    postmaster::register_agent!(Database, DatabaseAgent, get_database_agent_config()).unwrap();
     #[cfg(feature = "mock-screen")]
     postmaster::register_agent!(
         Screen,
