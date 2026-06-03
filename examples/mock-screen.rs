@@ -1,12 +1,3 @@
-use home_power_monitor::{
-    agents::{Payloads, inputs::power_meter_agent::PowerReading},
-    postmaster,
-};
-use jsy_mk_194_rs::{
-    types::{ChannelStatistics, PowerDirection},
-    units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, kilowatt_hour, volt, watt},
-};
-
 #[cfg(not(all(feature = "terminal-buttons", feature = "mock-screen")))]
 fn main() {
     panic!(
@@ -30,6 +21,16 @@ async fn main() {
             },
         },
         database::Database,
+    };
+    use home_power_monitor::{
+        agents::{Payloads, inputs::power_meter_agent::PowerReading},
+        postmaster,
+    };
+    use jsy_mk_194_rs::{
+        types::{ChannelStatistics, PowerDirection},
+        units::{
+            ElectricCurrent, ElectricPotential, Energy, Power, ampere, kilowatt_hour, volt, watt,
+        },
     };
     home_power_monitor::init_tracing();
 

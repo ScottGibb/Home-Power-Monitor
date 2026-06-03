@@ -24,21 +24,22 @@ impl TerminalCommandAgent {
 
         loop {
             if let Ok(Some(line)) = reader.next_line().await
-                && let Some(button) = self.keymap.get(&line) {
-                    trace!(key = %line, "ButtonAgent detected a button press");
-                    for receiver in &self.receivers {
-                        match postmaster::send(
-                            *receiver,
-                            Addresses::Button,
-                            Payloads::ButtonPressed(*button),
-                        )
-                        .await
-                        {
-                            Ok(_) => (),
-                            Err(e) => error!(error = ?e, "ButtonAgent failed to send message"),
-                        }
+                && let Some(button) = self.keymap.get(&line)
+            {
+                trace!(key = %line, "ButtonAgent detected a button press");
+                for receiver in &self.receivers {
+                    match postmaster::send(
+                        *receiver,
+                        Addresses::Button,
+                        Payloads::ButtonPressed(*button),
+                    )
+                    .await
+                    {
+                        Ok(_) => (),
+                        Err(e) => error!(error = ?e, "ButtonAgent failed to send message"),
                     }
                 }
+            }
         }
     }
 }
