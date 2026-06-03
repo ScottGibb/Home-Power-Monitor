@@ -38,7 +38,7 @@ impl Agent for MQTTExporterAgent {
                     Ok(_) => {}
                     Err(e) => {
                         error!(error = ?e, "MQTT connection error");
-                        tokio::time::sleep(tokio::time::Duration::from_secs(5)).await;
+                        tokio::time::sleep(tokio::time::Duration::from_secs(1)).await;
                     }
                 }
             }
@@ -106,7 +106,9 @@ impl MQTTExporterAgent {
             "home_power_monitor",
         )
         .to_json_string();
-        self.publish(DISCOVERY_TOPIC, &payload, true).await
+        self.publish(DISCOVERY_TOPIC, &payload, true).await?;
+        info!(topic = DISCOVERY_TOPIC, "Published MQTT discovery message");
+        Ok(())
     }
 
     async fn publish_power_state(
@@ -114,7 +116,9 @@ impl MQTTExporterAgent {
         reading: &PowerReading,
     ) -> Result<(), rumqttc::ClientError> {
         let payload = reading.reading.active_power.get::<watt>().to_string();
-        self.publish(STATE_TOPIC, &payload, false).await
+        self.publish(STATE_TOPIC, &payload, false).await?;
+        info!(topic = STATE_TOPIC, payload = %payload, "Published MQTT power state");
+        Ok(())
     }
 
     async fn publish(
