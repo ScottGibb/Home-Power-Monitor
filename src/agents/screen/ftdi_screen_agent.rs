@@ -8,6 +8,7 @@ use liquid_crystal::{
     SendType::{self, Text},
 };
 use post_haste::agent::{Agent, Inbox};
+use rust_decimal::Decimal;
 use tokio::sync::mpsc::Sender;
 use tracing::{info, warn};
 
@@ -27,15 +28,19 @@ pub const SCREEN_HEIGHT: usize = 2;
 /// It should be used in a single-threaded context to avoid concurrency issues with the FTDI device and thus all pin mappings are fixed.
 pub struct FtdiScreenAgent {
     _address: Addresses,
-    database: Database,
     current_power: Power,
     average_power: Power,
+    daily_energy: Energy,
+    daily_cost: Decimal,
+    monthly_energy: Energy,
+    monthly_cost: Decimal,
+    yearly_energy: Energy,
+    yearly_cost: Decimal,
     current_screen: ScreenData,
     screen_tx: Sender<ScreenData>,
 }
 
 pub struct Config {
-    pub database: Database,
     pub screen_tx: Sender<ScreenData>,
 }
 impl Agent for FtdiScreenAgent {
@@ -46,9 +51,14 @@ impl Agent for FtdiScreenAgent {
     async fn create(address: Self::Address, config: Self::Config) -> Self {
         Self {
             _address: address,
-            database: config.database,
             current_power: Power::default(),
             average_power: Power::default(),
+            daily_energy: Energy::default(),
+            daily_cost: Decimal::default(),
+            monthly_energy: Energy::default(),
+            monthly_cost: Decimal::default(),
+            yearly_energy: Energy::default(),
+            yearly_cost: Decimal::default(),
             current_screen: ScreenData::Message(ScreenMessage::Custom {
                 title: "Initializing...".to_string(),
                 content: "".to_string(),
@@ -86,6 +96,21 @@ impl Agent for FtdiScreenAgent {
                             .await;
                     };
                 }
+                Payloads::AccumalatedEnergyUpdate(reading) => {
+                    self.daily_energy = reading.energy;
+                    self.daily_cost = reading.cost;
+                    match self.get_current_screen() {
+                        ScreenData::DailyEnergy(_) => {
+                            self.update_display(ScreenData::DailyEnergy(self.daily_energy))
+                                .await;
+                        }
+                        ScreenData::DailyCost(_) => {
+                            self.update_display(ScreenData::DailyCost(self.daily_cost))
+                                .await;
+                        }
+                        _ => {}
+                    }
+                }
                 _ => {
                     warn!(payload = ?received_message.payload, "FtdiScreenAgent received an unknown message");
                 }
@@ -98,9 +123,10 @@ impl FtdiScreenAgent {
     pub fn next(&self, current_screen: ScreenData) -> ScreenData {
         match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
-            ScreenData::Average(_) => ScreenData::Daily(self.database.get_daily_energy()),
-            ScreenData::Daily(_) => ScreenData::Monthly(self.database.get_monthly_energy()),
-            ScreenData::Monthly(_) => ScreenData::Yearly(self.database.get_yearly_energy()),
+            ScreenData::Average(_) => ScreenData::DailyEnergy(self.daily_energy),
+            ScreenData::DailyEnergy(_) => ScreenData::DailyCost(self.daily_cost),
+            ScreenData::DailyCost(_) => ScreenData::Monthly(self.monthly_energy),
+            ScreenData::Monthly(_) => ScreenData::Yearly(self.yearly_energy),
             ScreenData::Yearly(_) => ScreenData::Instantaneous(self.current_power),
             _ => ScreenData::Instantaneous(self.current_power),
         }
@@ -108,10 +134,11 @@ impl FtdiScreenAgent {
     pub fn previous(&self, current_screen: ScreenData) -> ScreenData {
         match current_screen {
             ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
-            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.database.get_yearly_energy()),
-            ScreenData::Daily(_) => ScreenData::Average(self.average_power),
-            ScreenData::Monthly(_) => ScreenData::Daily(self.database.get_daily_energy()),
-            ScreenData::Yearly(_) => ScreenData::Monthly(self.database.get_monthly_energy()),
+            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.yearly_energy),
+            ScreenData::DailyEnergy(_) => ScreenData::Average(self.average_power),
+            ScreenData::DailyCost(_) => ScreenData::DailyEnergy(self.daily_energy),
+            ScreenData::Monthly(_) => ScreenData::DailyCost(self.daily_cost),
+            ScreenData::Yearly(_) => ScreenData::Monthly(self.monthly_energy),
             _ => ScreenData::Instantaneous(self.current_power),
         }
     }

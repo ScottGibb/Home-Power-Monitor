@@ -66,13 +66,24 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
             };
             vec![title, value]
         }
-        ScreenData::Daily(energy) => {
+        ScreenData::DailyEnergy(energy) => {
             let energy = energy.get::<kilowatt_hour>();
             let title = match center_string("Daily (kWh)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
             let value = match center_string(&format!("{:.3}", energy), COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            vec![title, value]
+        }
+        ScreenData::DailyCost(cost) => {
+            let title = match center_string("Daily Cost (£)", COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            let value = match center_string(&format!("{:.2}", cost), COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };

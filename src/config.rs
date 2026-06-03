@@ -8,7 +8,7 @@ use crate::agents::exports::database_agent;
 use crate::agents::exports::mqtt_exporter_agent;
 
 use crate::agents::{
-    Addresses, average_agent,
+    Addresses, accumalator_agent, average_agent,
     inputs::{
         Button,
         buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},
@@ -21,7 +21,11 @@ use crate::{
     database::Database,
 };
 
-use jsy_mk_194_rs::types::Baudrate;
+use jsy_mk_194_rs::{
+    types::Baudrate,
+    units::{Energy, kilowatt_hour},
+};
+use rust_decimal::Decimal;
 use tracing::info;
 
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {
@@ -34,6 +38,7 @@ pub fn get_terminal_button_configs() -> TerminalButtonConfig {
 pub fn get_power_meter_config() -> power_meter_agent::Config {
     let mut receivers = Vec::new();
     receivers.push(Addresses::AverageAgent);
+    receivers.push(Addresses::AccumalatorAgent);
     #[cfg(feature = "csv")]
     receivers.push(Addresses::CSV);
     #[cfg(feature = "mqtt")]
@@ -69,10 +74,7 @@ pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
 #[cfg(feature = "mock-screen")]
 pub async fn get_screen_agent_config() -> screen_agent::Config<MockScreen> {
     let screen = MockScreen::new().await;
-    screen_agent::Config {
-        screen,
-        database: Database {},
-    }
+    screen_agent::Config { screen }
 }
 pub fn get_average_agent_config() -> average_agent::Config {
     let mut receivers = Vec::new();
@@ -80,6 +82,17 @@ pub fn get_average_agent_config() -> average_agent::Config {
     average_agent::Config {
         capacity: 60,
         receivers,
+    }
+}
+pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
+    let mut receivers = Vec::new();
+    receivers.push(Addresses::Screen);
+    accumalator_agent::Config {
+        receivers,
+        standing_charge: Decimal::from_f32_retain(0.4798).expect("valid standing charge"),
+        starting_cost: Decimal::from_f32_retain(0.0).expect("valid starting cost"),
+        starting_energy: Energy::new::<kilowatt_hour>(0.0),
+        tarrif: Decimal::from_f32_retain(0.15).expect("valid tarrif"),
     }
 }
 

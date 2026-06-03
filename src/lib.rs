@@ -35,7 +35,10 @@ use crate::{
     config::get_screen_agent_config,
 };
 
-use crate::config::{get_power_meter_config, get_terminal_button_configs};
+use crate::{
+    agents::accumalator_agent::AccumalatorAgent,
+    config::{get_accumalator_agent_config, get_power_meter_config, get_terminal_button_configs},
+};
 use crate::{
     agents::{
         Addresses,
@@ -83,11 +86,6 @@ pub fn print_metadata() {
 
 use std::sync::mpsc::Sender;
 
-#[cfg(feature = "ftdi-screen")]
-pub struct FtdiScreenChannel {
-    pub tx: Sender<[[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT]>,
-}
-
 pub async fn setup_agents() {
     postmaster::register_agent!(DebugAgent, DebugAgent, ()).unwrap();
     #[cfg(not(feature = "mock-power-meter"))]
@@ -108,6 +106,12 @@ pub async fn setup_agents() {
     )
     .unwrap();
     postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()).unwrap();
+    postmaster::register_agent!(
+        AccumalatorAgent,
+        AccumalatorAgent,
+        get_accumalator_agent_config()
+    )
+    .unwrap();
 }
 
 #[cfg(feature = "terminal-buttons")]
@@ -137,13 +141,5 @@ pub async fn setup_ftdi_screen_agent() {
             }
         });
     });
-    postmaster::register_agent!(
-        Screen,
-        FtdiScreenAgent,
-        Config {
-            database: Database {},
-            screen_tx
-        }
-    )
-    .unwrap();
+    postmaster::register_agent!(Screen, FtdiScreenAgent, Config { screen_tx }).unwrap();
 }

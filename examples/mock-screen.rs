@@ -1,3 +1,5 @@
+use home_power_monitor::postmaster;
+
 #[cfg(not(all(feature = "terminal-buttons", feature = "mock-screen")))]
 fn main() {
     panic!(
@@ -45,15 +47,7 @@ async fn main() {
     tokio::spawn(agent.button_task());
 
     let screen = MockScreen::new().await;
-    postmaster::register_agent!(
-        Screen,
-        ScreenAgent<MockScreen>,
-        Config {
-            screen,
-            database: Database {}
-        }
-    )
-    .unwrap();
+    postmaster::register_agent!(Screen, ScreenAgent<MockScreen>, Config { screen }).unwrap();
     let mut active_power_w = 0.0_f32;
     loop {
         active_power_w = (active_power_w + 10.0) % 3000.0;

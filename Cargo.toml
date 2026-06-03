@@ -8,9 +8,10 @@ default = [
     "csv",
     "terminal-buttons",
     "mock-power-meter",
-    # "mock-screen",
+    "mock-screen",
     "ftdi-screen",
-    "database",
+    # "database",
+    # "mqtt",
 ]
 # default = []
 
@@ -50,6 +51,8 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 embedded-hal = "1.0.0"
 embedded-hal-async = "1.0.0"
+rust_decimal = "1.42.0"
+uom = "0.38.0"
 
 
 [build-dependencies]
