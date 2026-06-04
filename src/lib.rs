@@ -107,7 +107,7 @@ pub async fn setup_agents() {
     .unwrap();
     postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()).unwrap();
     postmaster::register_agent!(
-        AccumalatorAgent,
+        Accumalator,
         AccumalatorAgent,
         get_accumalator_agent_config()
     )

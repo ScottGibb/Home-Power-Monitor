@@ -38,7 +38,7 @@ pub fn get_terminal_button_configs() -> TerminalButtonConfig {
 pub fn get_power_meter_config() -> power_meter_agent::Config {
     let mut receivers = Vec::new();
     receivers.push(Addresses::AverageAgent);
-    receivers.push(Addresses::AccumalatorAgent);
+    receivers.push(Addresses::Accumalator);
     #[cfg(feature = "csv")]
     receivers.push(Addresses::CSV);
     #[cfg(feature = "mqtt")]
@@ -89,6 +89,8 @@ pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let mut receivers = Vec::new();
     #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     receivers.push(Addresses::Screen);
+    #[cfg(feature = "mqtt")]
+    receivers.push(Addresses::MQTT);
     accumalator_agent::Config {
         receivers,
         standing_charge: Decimal::from_f32_retain(0.4798).expect("valid standing charge"),

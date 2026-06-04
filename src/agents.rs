@@ -35,5 +35,5 @@ pub enum Addresses {
     MQTT,
     Screen,
     AverageAgent,
-    AccumalatorAgent,
+    Accumalator,
 }

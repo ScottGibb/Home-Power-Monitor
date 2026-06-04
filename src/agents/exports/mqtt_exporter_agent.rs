@@ -1,17 +1,20 @@
 use crate::{
     agents::{
-        Addresses, Payloads, exports::home_assistant_protocol::HomeAssistantSensorDiscovery,
+        Addresses, Payloads, accumalator_agent::AccumulatedEnergyUpdate,
+        exports::home_assistant_protocol::HomeAssistantSensorDiscovery,
         inputs::power_meter_agent::PowerReading,
     },
     postmaster::{self, Message},
 };
-use jsy_mk_194_rs::units::watt;
+use jsy_mk_194_rs::units::{kilowatt_hour, watt};
 use post_haste::agent::{Agent, Inbox};
 use rumqttc::{AsyncClient, MqttOptions, QoS};
 use tracing::{error, info, warn};
 
 const DISCOVERY_TOPIC: &str = "homeassistant/sensor/home_power_monitor_active_power/config";
 const STATE_TOPIC: &str = "home_power_monitor/power/active_w";
+const ENERGY_DISCOVERY_TOPIC: &str = "homeassistant/sensor/home_power_monitor_energy/config";
+const ENERGY_STATE_TOPIC: &str = "home_power_monitor/energy/total_kwh";
 
 pub struct MQTTExporterAgent {
     _address: Addresses,
@@ -71,6 +74,11 @@ impl Agent for MQTTExporterAgent {
                             error!(error = ?err, "Failed to publish power state to MQTT");
                         }
                     }
+                    Payloads::AccumalatedEnergyUpdate(update) => {
+                        if let Err(err) = self.publish_energy_state(update).await {
+                            error!(error = ?err, "Failed to publish energy state to MQTT");
+                        }
+                    }
                     _ => {
                         warn!(payload = ?message.payload, "MQTTExporterAgent received unexpected message");
                     }
@@ -94,7 +102,7 @@ impl MQTTExporterAgent {
     }
 
     async fn publish_discovery(&self) -> Result<(), rumqttc::ClientError> {
-        let payload = HomeAssistantSensorDiscovery::new(
+        let power_payload = HomeAssistantSensorDiscovery::new(
             "Home Power Active Power",
             "home_power_monitor",
             STATE_TOPIC,
@@ -106,8 +114,27 @@ impl MQTTExporterAgent {
             "home_power_monitor",
         )
         .to_json_string();
-        self.publish(DISCOVERY_TOPIC, &payload, true).await?;
+        self.publish(DISCOVERY_TOPIC, &power_payload, true).await?;
         info!(topic = DISCOVERY_TOPIC, "Published MQTT discovery message");
+
+        let energy_payload = HomeAssistantSensorDiscovery::new(
+            "Home Power Energy",
+            "home_power_monitor_energy",
+            ENERGY_STATE_TOPIC,
+            "kWh",
+            "energy",
+            "total_increasing",
+            "home_power_monitor",
+            "Home Power Monitor",
+            "home_power_monitor",
+        )
+        .to_json_string();
+        self.publish(ENERGY_DISCOVERY_TOPIC, &energy_payload, true)
+            .await?;
+        info!(
+            topic = ENERGY_DISCOVERY_TOPIC,
+            "Published MQTT energy discovery message"
+        );
         Ok(())
     }
 
@@ -118,6 +145,16 @@ impl MQTTExporterAgent {
         let payload = reading.reading.active_power.get::<watt>().to_string();
         self.publish(STATE_TOPIC, &payload, false).await?;
         info!(topic = STATE_TOPIC, payload = %payload, "Published MQTT power state");
+        Ok(())
+    }
+
+    async fn publish_energy_state(
+        &self,
+        update: &AccumulatedEnergyUpdate,
+    ) -> Result<(), rumqttc::ClientError> {
+        let payload = update.lifetime_energy.get::<kilowatt_hour>().to_string();
+        self.publish(ENERGY_STATE_TOPIC, &payload, false).await?;
+        info!(topic = ENERGY_STATE_TOPIC, payload = %payload, "Published MQTT energy state");
         Ok(())
     }
 

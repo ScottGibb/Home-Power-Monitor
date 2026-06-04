@@ -16,6 +16,7 @@ use crate::{
 pub struct AccumulatedEnergyUpdate {
     pub cost: Decimal,
     pub energy: Energy,
+    pub lifetime_energy: Energy,
 }
 pub struct Config {
     pub receivers: Vec<Addresses>,
@@ -30,6 +31,7 @@ pub struct AccumalatorAgent {
     receivers: Vec<Addresses>,
     accumulated_cost: Decimal,
     accumulated_energy: Energy,
+    lifetime_energy: Energy,
     tarrif: Decimal,
     last_reading_timestamp: Option<chrono::DateTime<chrono::Utc>>,
 }
@@ -45,6 +47,7 @@ impl Agent for AccumalatorAgent {
             receivers: config.receivers,
             accumulated_cost: config.starting_cost,
             accumulated_energy: config.starting_energy,
+            lifetime_energy: config.starting_energy,
             tarrif: config.tarrif,
             last_reading_timestamp: None,
         }
@@ -81,6 +84,7 @@ impl AccumalatorAgent {
         // Calculate energy used since last reading
         let energy_used = reading.reading.active_power * delta_seconds;
         self.accumulated_energy += energy_used;
+        self.lifetime_energy += energy_used;
 
         // Calculate cost since last reading
         let energy_kwh = energy_used.get::<kilowatt_hour>();
@@ -97,6 +101,7 @@ impl AccumalatorAgent {
                 Payloads::AccumalatedEnergyUpdate(AccumulatedEnergyUpdate {
                     cost: self.accumulated_cost,
                     energy: self.accumulated_energy,
+                    lifetime_energy: self.lifetime_energy,
                 }),
             )
             .await
