@@ -1,23 +1,11 @@
-use home_power_monitor::{
-    agents::accumalator_agent::AccumalatorAgent, config::get_accumalator_agent_config, postmaster,
-};
+use home_power_monitor::postmaster;
 use jsy_mk_194_rs::units::kilowatt_hour;
 use rust_decimal::Decimal;
 
-#[cfg(not(feature = "mqtt"))]
-fn main() {
-    panic!(
-        "This example requires the 'mqtt' feature to be enabled. Please run with '--features mqtt'."
-    );
-}
-
-#[cfg(feature = "mqtt")]
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::agents::Addresses::Accumalator;
     use home_power_monitor::agents::accumalator_agent;
     use home_power_monitor::agents::accumalator_agent::AccumalatorAgent;
-    use home_power_monitor::postmaster;
 
     use home_power_monitor::agents::{
         Addresses, Payloads, exports::mqtt_exporter_agent::MQTTExporterAgent,
@@ -61,6 +49,7 @@ async fn main() {
         tokio::time::sleep(std::time::Duration::from_secs(5)).await;
         info!(watts = watts, "Generating mock power reading");
         let record = PowerReading {
+            id: 1,
             timestamp: chrono::Utc::now(),
             reading: ChannelStatistics {
                 voltage: ElectricPotential::new::<volt>(230.0),

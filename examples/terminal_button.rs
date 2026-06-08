@@ -1,13 +1,5 @@
 use home_power_monitor::postmaster;
 
-#[cfg(not(feature = "terminal-buttons"))]
-fn main() {
-    panic!(
-        "This example requires the 'terminal-buttons' feature to be enabled. Please run with '--features terminal-buttons'."
-    );
-}
-
-#[cfg(feature = "terminal-buttons")]
 #[tokio::main]
 async fn main() {
     use home_power_monitor::agents::{

@@ -15,14 +15,18 @@ use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 #[cfg(feature = "mqtt")]
 use crate::config::get_mqtt_exporter_config;
 #[cfg(feature = "database")]
-use crate::{agents::exports::database_agent::DatabaseAgent, config::get_database_agent_config};
+use crate::{
+    agents::exports::database_exporter::{self, DatabaseExporter},
+    config::get_database_config,
+    database::database::upsert_device,
+};
 #[cfg(feature = "ftdi-screen")]
 use crate::{
     agents::screen::{
         ftdi_screen_agent::{Config, FtdiScreenAgent, SCREEN_HEIGHT, SCREEN_WIDTH},
         screens::sync_ftdi_screen::FtdiScreen,
     },
-    database::Database,
+    database::database_reader::DatabaseReader,
 };
 
 #[cfg(feature = "csv")]
@@ -38,6 +42,7 @@ use crate::{
 use crate::{
     agents::accumalator_agent::AccumalatorAgent,
     config::{get_accumalator_agent_config, get_power_meter_config, get_terminal_button_configs},
+    database::database::initialise_database,
 };
 use crate::{
     agents::{
@@ -96,8 +101,19 @@ pub async fn setup_agents() {
     postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config()).unwrap();
     #[cfg(feature = "mqtt")]
     postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()).unwrap();
+
     #[cfg(feature = "database")]
-    postmaster::register_agent!(Database, DatabaseAgent, get_database_agent_config()).unwrap();
+    let client = initialise_database(get_database_config()).await.unwrap();
+    #[cfg(feature = "database")]
+    upsert_device(&client, 1, "Main".to_string()).await.unwrap();
+
+    #[cfg(feature = "database")]
+    postmaster::register_agent!(
+        Database,
+        DatabaseExporter,
+        database_exporter::Config { client }
+    )
+    .unwrap();
     #[cfg(feature = "mock-screen")]
     postmaster::register_agent!(
         Screen,

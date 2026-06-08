@@ -1,11 +1,3 @@
-#[cfg(not(feature = "mqtt"))]
-fn main() {
-    panic!(
-        "This example requires the 'mqtt' feature to be enabled. Please run with '--features mqtt'."
-    );
-}
-
-#[cfg(feature = "mqtt")]
 #[tokio::main]
 async fn main() {
     use rumqttc::{AsyncClient, MqttOptions};

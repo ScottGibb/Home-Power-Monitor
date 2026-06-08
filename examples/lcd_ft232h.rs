@@ -14,14 +14,6 @@
 // - D7  -> FT232H D6
 // - A   -> 5V (backlight)
 // - K   -> GND
-#[cfg(not(feature = "ftdi-screen"))]
-fn main() {
-    panic!(
-        "This example requires the 'ftdi-screen' feature to be enabled. Please run with '--features ftdi-screen'."
-    );
-}
-
-#[cfg(all(feature = "ftdi-screen"))]
 #[tokio::main]
 async fn main() {
     use home_power_monitor::agents::screen::screens::delays::AsyncDelay;

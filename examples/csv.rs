@@ -1,13 +1,5 @@
 use home_power_monitor::postmaster;
 
-#[cfg(not(feature = "csv"))]
-fn main() {
-    panic!(
-        "This example requires the 'csv' feature to be enabled. Please run with '--features csv'."
-    );
-}
-
-#[cfg(feature = "csv")]
 #[tokio::main]
 async fn main() {
     use home_power_monitor::agents::{
@@ -31,6 +23,7 @@ async fn main() {
     loop {
         tokio::time::sleep(std::time::Duration::from_secs(1)).await;
         let record = PowerReading {
+            id: 1,
             timestamp: chrono::Utc::now(),
             reading: ChannelStatistics {
                 voltage: ElectricPotential::new::<volt>(rand::random::<f32>() * 230.0),

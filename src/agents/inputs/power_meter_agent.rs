@@ -17,6 +17,7 @@ use tracing::{error, info, warn};
 pub struct PowerMeterAgent {
     address: Addresses,
     power_meter: JsyMk194g<SerialStream>,
+    id: i64,
     receivers: Vec<Addresses>,
     period: Duration,
 }
@@ -26,9 +27,11 @@ pub struct Config {
     pub baud_rate: Baudrate,
     pub period: Duration,
     pub receivers: Vec<Addresses>,
+    pub id: i64,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct PowerReading {
+    pub id: i64,
     pub timestamp: DateTime<Utc>,
     pub reading: ChannelStatistics,
 }
@@ -47,6 +50,7 @@ impl Agent for PowerMeterAgent {
             power_meter,
             receivers: config.receivers,
             period: config.period,
+            id: config.id,
         }
     }
 
@@ -59,6 +63,7 @@ impl Agent for PowerMeterAgent {
                     match self.power_meter.get_channel(Channel::One).await {
                         Ok(reading) => {
                             let message = Payloads::PowerReading(PowerReading {
+                                id: self.id,
                                 timestamp: Utc::now(),
                                 reading,
                             });

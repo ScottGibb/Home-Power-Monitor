@@ -18,7 +18,7 @@ use crate::{
         inputs::Button,
         screen::ui_display::{ScreenData, ScreenMessage, UIDisplay},
     },
-    database::Database,
+    database::database_reader::DatabaseReader,
 };
 
 pub const SCREEN_WIDTH: u8 = 16;

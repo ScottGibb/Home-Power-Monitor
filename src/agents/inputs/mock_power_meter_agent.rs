@@ -6,7 +6,7 @@ use jsy_mk_194_rs::{
     units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, volt, watt, watt_hour},
 };
 use post_haste::agent::{Agent, Inbox};
-use tracing::{error, info, warn};
+use tracing::{error, info, trace, warn};
 
 use crate::agents::inputs::power_meter_agent::Config;
 use crate::{
@@ -21,6 +21,7 @@ pub struct MockPowerMeterAgent {
     address: Addresses,
     receivers: Vec<Addresses>,
     period: Duration,
+    id: i64,
 }
 
 impl Agent for MockPowerMeterAgent {
@@ -33,6 +34,7 @@ impl Agent for MockPowerMeterAgent {
             address,
             receivers: config.receivers,
             period: config.period,
+            id: config.id,
         }
     }
 
@@ -50,6 +52,7 @@ impl Agent for MockPowerMeterAgent {
                     let active_power_val = amplitude * (2.0 * std::f64::consts::PI * freq * seconds).sin() as f32 + amplitude; // Shift up to be between 0 and 2000 watts
 
                     let zero_reading = Payloads::PowerReading(PowerReading {
+                        id: self.id,
                         timestamp: now,
                         reading: ChannelStatistics {
                             voltage: ElectricPotential::new::<volt>(230.0),
@@ -67,6 +70,7 @@ impl Agent for MockPowerMeterAgent {
                     });
 
                     for receiver in &self.receivers {
+                        trace!(receiver = ?receiver, reading = ?zero_reading, "MockPowerMeterAgent sending reading");
                         if let Err(err) = postmaster::send(*receiver, self.address, zero_reading.clone()).await {
                             error!(error = ?err, "MockPowerMeterAgent failed to send reading");
                         }

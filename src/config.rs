@@ -2,10 +2,10 @@ use std::path::PathBuf;
 
 #[cfg(feature = "csv")]
 use crate::agents::exports::csv_exporter_agent;
-#[cfg(feature = "database")]
-use crate::agents::exports::database_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
+#[cfg(feature = "database")]
+use crate::{agents::exports::database_exporter, database::database};
 
 use crate::agents::{
     Addresses, accumalator_agent, average_agent,
@@ -18,7 +18,7 @@ use crate::agents::{
 #[cfg(feature = "mock-screen")]
 use crate::{
     agents::screen::{screen_agent, screens::mock_screen::MockScreen},
-    database::Database,
+    database::database_reader::DatabaseReader,
 };
 
 use jsy_mk_194_rs::{
@@ -26,6 +26,8 @@ use jsy_mk_194_rs::{
     units::{Energy, kilowatt_hour},
 };
 use rust_decimal::Decimal;
+#[cfg(feature = "database")]
+use tokio_postgres::Client;
 use tracing::info;
 
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {
@@ -54,6 +56,7 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
         baud_rate: Baudrate::default(),
         period: std::time::Duration::from_secs(1),
         receivers,
+        id: 1,
     }
 }
 
@@ -99,8 +102,13 @@ pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
         tarrif: Decimal::from_f32_retain(0.15).expect("valid tarrif"),
     }
 }
-
 #[cfg(feature = "database")]
-pub fn get_database_agent_config() -> database_agent::Config {
-    database_agent::Config {}
+pub fn get_database_config() -> database::Config {
+    database::Config {
+        ip_address: "192.168.0.68".to_string(),
+        port: 5432,
+        database_name: "home_power_monitor".to_string(),
+        username: "user".to_string(),
+        password: "password".to_string(),
+    }
 }

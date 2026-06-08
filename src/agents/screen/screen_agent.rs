@@ -13,7 +13,7 @@ use crate::{
             ui_display::{ScreenData, UIDisplay},
         },
     },
-    database::Database,
+    database::database_reader::DatabaseReader,
     postmaster,
 };
 

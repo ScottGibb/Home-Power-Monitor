@@ -8,9 +8,9 @@ default = [
     "csv",
     "terminal-buttons",
     "mock-power-meter",
-    # "mock-screen",
-    # "ftdi-screen",
-    # "database",
+    "mock-screen",
+    "ftdi-screen",
+    "database",
     "mqtt",
 ]
 # default = []
@@ -63,3 +63,31 @@ jsy-mk-194-rs = { git = "https://github.com/ScottGibb/JSY-MK-194-rs.git", rev = 
 
 [dev-dependencies]
 rand = "0.10"
+
+[[example]]
+name = "csv"
+required-features = ["csv"]
+
+[[example]]
+name = "database_exporter"
+required-features = ["database", "mock-power-meter"]
+
+[[example]]
+name = "lcd_ft232h"
+required-features = ["ftdi-screen"]
+
+[[example]]
+name = "mock_screen"
+required-features = ["terminal-buttons", "mock-screen"]
+
+[[example]]
+name = "mqtt_discovery"
+required-features = ["mqtt"]
+
+[[example]]
+name = "mqtt_receiver"
+required-features = ["mqtt"]
+
+[[example]]
+name = "terminal_button"
+required-features = ["terminal-buttons"]

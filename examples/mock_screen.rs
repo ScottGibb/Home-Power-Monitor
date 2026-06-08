@@ -1,28 +1,17 @@
 use home_power_monitor::postmaster;
 
-#[cfg(not(all(feature = "terminal-buttons", feature = "mock-screen")))]
-fn main() {
-    panic!(
-        "This example requires the 'terminal-buttons' or 'mock-screen' feature to be enabled. Please run with '--features terminal-buttons' or '--features mock-screen'."
-    );
-}
-
-#[cfg(all(feature = "terminal-buttons", feature = "mock-screen"))]
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::{
-        agents::{
-            Addresses,
-            inputs::{
-                Button,
-                buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},
-            },
-            screen::{
-                screen_agent::{Config, ScreenAgent},
-                screens::mock_screen::MockScreen,
-            },
+    use home_power_monitor::agents::{
+        Addresses,
+        inputs::{
+            Button,
+            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},
         },
-        database::Database,
+        screen::{
+            screen_agent::{Config, ScreenAgent},
+            screens::mock_screen::MockScreen,
+        },
     };
     use home_power_monitor::{
         agents::{Payloads, inputs::power_meter_agent::PowerReading},
@@ -56,6 +45,7 @@ async fn main() {
             Addresses::Screen,
             Addresses::PowerMeter,
             Payloads::PowerReading(PowerReading {
+                id: 1,
                 timestamp: chrono::Utc::now(),
                 reading: ChannelStatistics {
                     voltage: ElectricPotential::new::<volt>(230.0),
