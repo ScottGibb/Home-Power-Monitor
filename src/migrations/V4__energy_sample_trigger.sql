@@ -1,34 +1,55 @@
--- V4__energy_sample_trigger.sql
-
--- Create the automation trigger function
 CREATE OR REPLACE FUNCTION calculate_energy_sample()
 RETURNS TRIGGER AS $$
+DECLARE
+    prev_id BIGINT;
+    prev_measured_at TIMESTAMPTZ;
+    duration_sec DOUBLE PRECISION;
+    calculated_wh REAL;
 BEGIN
-    INSERT INTO energy_samples (
-        device_id,
-        start_raw_reading_id,
-        end_raw_reading_id,
-        duration_seconds,
-        energy_wh
-    )
-    SELECT
-        prev.device_id,
-        prev.id AS start_raw_reading_id,
-        NEW.id AS end_raw_reading_id,
-        EXTRACT(EPOCH FROM (NEW.measured_at - prev.measured_at)) AS duration_seconds,
-        (NEW.positive_active_energy - prev.positive_active_energy) AS energy_wh
-    FROM raw_readings prev
-    WHERE prev.device_id = NEW.device_id
-      AND prev.measured_at < NEW.measured_at
-    ORDER BY prev.measured_at DESC
-    LIMIT 1
-    ON CONFLICT (device_id, start_raw_reading_id, end_raw_reading_id) DO NOTHING;
+    -- 1. Find the previous reading's details
+    SELECT id, measured_at
+    INTO prev_id, prev_measured_at
+    FROM raw_readings
+    WHERE device_id = NEW.device_id
+      AND measured_at < NEW.measured_at
+    ORDER BY measured_at DESC
+    LIMIT 1;
+
+    -- 2. If a previous reading exists, calculate the energy based on NEW power
+    IF prev_id IS NOT NULL THEN
+        -- Calculate time difference in seconds
+        duration_sec := EXTRACT(EPOCH FROM (NEW.measured_at - prev_measured_at));
+        
+        -- Prevent division by zero if timestamps match exactly
+        IF duration_sec > 0 THEN
+            -- Math: Current Power * Hours Elapsed
+            calculated_wh := NEW.active_power * (duration_sec / 3600.0);
+
+            -- 3. Insert into energy_samples
+            INSERT INTO energy_samples (
+                device_id,
+                start_raw_reading_id,
+                end_raw_reading_id,
+                duration_seconds,
+                energy_wh
+            )
+            VALUES (
+                NEW.device_id,
+                prev_id,
+                NEW.id,
+                duration_sec,
+                calculated_wh
+            )
+            ON CONFLICT (device_id, start_raw_reading_id, end_raw_reading_id) DO NOTHING;
+        END IF;
+    END IF;
 
     RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
 
--- Bind the trigger to the raw_readings table
+DROP TRIGGER IF EXISTS trigger_after_raw_reading_insert ON raw_readings;
+
 CREATE TRIGGER trigger_after_raw_reading_insert
     AFTER INSERT ON raw_readings
     FOR EACH ROW
