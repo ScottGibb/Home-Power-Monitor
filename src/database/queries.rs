@@ -10,6 +10,7 @@ pub const INSERT_RAW_READING: &str = "
 		power_factor,
 		power_direction
 	) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+	RETURNING id, created_at
 ";
 
 pub const UPSERT_DEVICE_BY_ID: &str = "

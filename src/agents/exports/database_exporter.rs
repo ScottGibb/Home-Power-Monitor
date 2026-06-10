@@ -35,7 +35,7 @@ impl Agent for DatabaseExporter {
             let received_message = inbox.recv().await.unwrap();
             match &received_message.payload {
                 Payloads::PowerReading(reading) => {
-                    self.handle_power_reading(reading).await;
+                    self.handle_raw_power_reading(reading).await;
                 }
                 _ => {
                     warn!("DatabaseAgent received unsupported message type");
@@ -45,7 +45,7 @@ impl Agent for DatabaseExporter {
     }
 }
 impl DatabaseExporter {
-    async fn handle_power_reading(&self, reading: &PowerReading) {
+    async fn handle_raw_power_reading(&self, reading: &PowerReading) {
         let device_id = reading.id;
         let measured_at: std::time::SystemTime = reading.timestamp.into();
 
