@@ -1,6 +1,6 @@
 use crate::{
     agents::{
-        Addresses, Payloads, accumalator_agent::AccumulatedEnergyUpdate,
+        Addresses, Payloads, calculators::accumalator_agent::AccumulatedEnergyUpdate,
         exports::home_assistant_protocol::HomeAssistantSensorDiscovery,
         inputs::power_meter_agent::PowerReading,
     },

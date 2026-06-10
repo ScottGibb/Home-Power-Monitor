@@ -8,7 +8,11 @@ use crate::agents::exports::mqtt_exporter_agent;
 use crate::{agents::exports::database_exporter, database::database};
 
 use crate::agents::{
-    Addresses, accumalator_agent, average_agent,
+    Addresses,
+    calculators::{
+        accumalator_agent,
+        average_agent::{self, AverageAgent},
+    },
     inputs::{
         Button,
         buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},

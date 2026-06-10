@@ -40,20 +40,16 @@ use crate::{
 };
 
 use crate::{
-    agents::accumalator_agent::AccumalatorAgent,
+    agents::calculators::accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
     config::{get_accumalator_agent_config, get_power_meter_config, get_terminal_button_configs},
     database::database::initialise_database,
 };
 use crate::{
     agents::{
         Addresses,
-        average_agent::{self, AverageAgent},
+        calculators::average_agent::{self, AverageAgent},
         debug_agent::DebugAgent,
-        inputs::{
-            buttons::terminal_command_agent::TerminalCommandAgent,
-            power_meter_agent::PowerMeterAgent,
-        },
-        screen::ui_display::ScreenData,
+        inputs::buttons::terminal_command_agent::TerminalCommandAgent,
     },
     config::get_average_agent_config,
 };

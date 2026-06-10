@@ -1,5 +1,4 @@
-pub mod accumalator_agent;
-pub mod average_agent;
+pub mod calculators;
 pub mod debug_agent;
 pub mod exports;
 pub mod inputs;
@@ -8,7 +7,7 @@ pub mod screen;
 use jsy_mk_194_rs::units::{Energy, Power};
 
 use crate::agents::{
-    accumalator_agent::AccumulatedEnergyUpdate,
+    calculators::accumalator_agent::AccumulatedEnergyUpdate,
     inputs::{Button, power_meter_agent::PowerReading},
     screen::ui_display::ScreenMessage,
 };
