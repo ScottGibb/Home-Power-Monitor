@@ -17,7 +17,11 @@ default = [
 
 terminal-buttons = []
 gpio-buttons = []
-database = ["dep:tokio-postgres", "dep:refinery"]
+database = [
+    "dep:tokio-postgres",
+    "dep:refinery",
+    "tokio-postgres/with-chrono-0_4",
+]
 csv = ["dep:csv-async"]
 mqtt = ["dep:rumqttc"]
 mock-screen = []
