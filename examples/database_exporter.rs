@@ -9,7 +9,6 @@ async fn main() {
             exports::database_exporter::{self, DatabaseExporter},
             inputs::mock_power_meter_agent::MockPowerMeterAgent,
         },
-        config::get_power_meter_config,
         database::database::{initialise_database, upsert_device},
     };
     use tracing::info;
