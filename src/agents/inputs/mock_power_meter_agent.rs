@@ -72,7 +72,7 @@ impl Agent for MockPowerMeterAgent {
                     for receiver in &self.receivers {
                         trace!(receiver = ?receiver, reading = ?zero_reading, "MockPowerMeterAgent sending reading");
                         if let Err(err) = postmaster::send(*receiver, self.address, zero_reading.clone()).await {
-                            error!(error = ?err, "MockPowerMeterAgent failed to send reading");
+                            error!(error = ?err, "MockPowerMeterAgent failed to send reading to receiver: {:?}", receiver);
                         }
                     }
                 }

@@ -8,6 +8,11 @@ pub mod database;
 
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
+#[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
+use crate::{
+    agents::calculators::database_reader_agent::DatabaseReaderAgent,
+    config::get_database_reader_agent_config,
+};
 
 #[cfg(feature = "mock-power-meter")]
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
@@ -85,31 +90,21 @@ pub fn print_metadata() {
     info!(last_author = %metadata::last_author(), "metadata");
 }
 
+#[cfg(feature = "database")]
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 pub async fn setup_agents() {
+    let power_meter_config = get_power_meter_config();
+    let id = power_meter_config.id.clone();
     postmaster::register_agent!(DebugAgent, DebugAgent, ()).unwrap();
-    #[cfg(not(feature = "mock-power-meter"))]
-    postmaster::register_agent!(PowerMeter, PowerMeterAgent, get_power_meter_config()).unwrap();
-    #[cfg(feature = "mock-power-meter")]
-    postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, get_power_meter_config()).unwrap();
+    setup_math_agents().await;
     #[cfg(feature = "csv")]
     postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config()).unwrap();
     #[cfg(feature = "mqtt")]
     postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()).unwrap();
-
     #[cfg(feature = "database")]
-    let client = initialise_database(get_database_config()).await.unwrap();
-    #[cfg(feature = "database")]
-    upsert_device(&client, 1, "Main".to_string()).await.unwrap();
-
-    #[cfg(feature = "database")]
-    postmaster::register_agent!(
-        Database,
-        DatabaseExporter,
-        database_exporter::Config { client }
-    )
-    .unwrap();
+    setup_database_agents(id).await;
     #[cfg(feature = "mock-screen")]
     postmaster::register_agent!(
         Screen,
@@ -117,6 +112,14 @@ pub async fn setup_agents() {
         get_screen_agent_config().await
     )
     .unwrap();
+
+    #[cfg(not(feature = "mock-power-meter"))]
+    postmaster::register_agent!(PowerMeter, PowerMeterAgent, power_meter_config).unwrap();
+    #[cfg(feature = "mock-power-meter")]
+    postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, power_meter_config).unwrap();
+}
+
+pub async fn setup_math_agents() {
     postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()).unwrap();
     postmaster::register_agent!(
         Accumalator,
@@ -125,7 +128,56 @@ pub async fn setup_agents() {
     )
     .unwrap();
 }
+#[cfg(feature = "database")]
+pub async fn setup_database_agents(id: i64) {
+    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
+    use crate::agents::calculators::database_reader_agent::{DatabaseReaderMessage, Reading};
 
+    let client = Arc::new(initialise_database(get_database_config()).await.unwrap());
+    upsert_device(&client, 1, "Main".to_string()).await.unwrap();
+
+    postmaster::register_agent!(
+        Database,
+        DatabaseExporter,
+        database_exporter::Config {
+            client: Arc::clone(&client)
+        }
+    )
+    .unwrap();
+
+    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
+    postmaster::register_agent!(
+        DatabaseReader,
+        DatabaseReaderAgent,
+        get_database_reader_agent_config(id, Arc::clone(&client))
+    )
+    .unwrap();
+
+    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
+    postmaster::send(
+        Addresses::DatabaseReader,
+        Addresses::Core,
+        Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
+            address: Addresses::Screen,
+            period: std::time::Duration::from_mins(30),
+            reading: Reading::Monthly,
+        }),
+    )
+    .await
+    .unwrap();
+    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
+    postmaster::send(
+        Addresses::DatabaseReader,
+        Addresses::Core,
+        Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
+            address: Addresses::Screen,
+            period: std::time::Duration::from_hours(8),
+            reading: Reading::Yearly,
+        }),
+    )
+    .await
+    .unwrap();
+}
 #[cfg(feature = "terminal-buttons")]
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();

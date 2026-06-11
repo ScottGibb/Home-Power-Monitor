@@ -10,6 +10,7 @@ pub struct Config {
     pub username: String,
     pub password: String,
 }
+
 embed_migrations!("./src/migrations");
 pub async fn initialise_database(config: Config) -> Result<Client, Box<dyn Error>> {
     let connection_string = format!(

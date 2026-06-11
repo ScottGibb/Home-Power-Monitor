@@ -1,9 +1,16 @@
 use std::path::PathBuf;
+#[cfg(all(
+    any(feature = "mock-screen", feature = "ftdi-screen"),
+    feature = "database"
+))]
+use std::sync::Arc;
 
 #[cfg(feature = "csv")]
 use crate::agents::exports::csv_exporter_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
+#[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
+use crate::{agents::calculators::database_reader_agent, database::database_reader};
 #[cfg(feature = "database")]
 use crate::{agents::exports::database_exporter, database::database};
 
@@ -109,10 +116,25 @@ pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
 #[cfg(feature = "database")]
 pub fn get_database_config() -> database::Config {
     database::Config {
-        ip_address: "192.168.0.68".to_string(),
+        ip_address: "127.0.0.1".to_string(),
         port: 5432,
-        database_name: "home_power_monitor".to_string(),
-        username: "user".to_string(),
-        password: "password".to_string(),
+        database_name: "db".to_string(),
+        username: "admin".to_string(),
+        password: "admin".to_string(),
+    }
+}
+
+#[cfg(all(
+    any(feature = "mock-screen", feature = "ftdi-screen"),
+    feature = "database"
+))]
+pub fn get_database_reader_agent_config(
+    device_id: i64,
+    client: Arc<Client>,
+) -> database_reader_agent::Config {
+    let db_reader_config = database_reader::Config { client, device_id };
+    let database_reader = DatabaseReader::new(db_reader_config);
+    database_reader_agent::Config {
+        database: database_reader,
     }
 }

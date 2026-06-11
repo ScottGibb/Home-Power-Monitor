@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::{Datelike, NaiveDate};
 use jsy_mk_194_rs::units::{Energy, watt_hour};
 use refinery::embed_migrations;
@@ -10,15 +12,13 @@ use crate::database::{
     types::YearMonth,
 };
 
-embed_migrations!("./src/migrations");
-
 pub struct DatabaseReader {
-    client: Client,
+    client: Arc<Client>,
     device_id: i64,
 }
 
 pub struct Config {
-    pub client: Client,
+    pub client: Arc<Client>,
     pub device_id: i64,
 }
 
@@ -50,10 +50,10 @@ impl DatabaseReader {
 
     pub async fn get_monthly_energy(
         &self,
-        period: YearMonth,
+        year_month: YearMonth,
     ) -> Result<Energy, tokio_postgres::Error> {
-        let month_numeric = period.month.number_from_month() as i32;
-        let year_numeric = period.year;
+        let month_numeric = year_month.month.number_from_month() as i32;
+        let year_numeric = year_month.year;
 
         let row = self
             .client

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use post_haste::agent::{Agent, Inbox};
 use tokio_postgres::Client;
 
@@ -11,11 +13,11 @@ use tracing::{error, info, trace, warn};
 
 pub struct DatabaseExporter {
     _address: Addresses,
-    client: Client,
+    client: Arc<Client>,
 }
 
 pub struct Config {
-    pub client: Client,
+    pub client: Arc<Client>,
 }
 
 impl Agent for DatabaseExporter {

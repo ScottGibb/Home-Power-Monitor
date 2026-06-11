@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use chrono::{Datelike, Month, Utc};
 use home_power_monitor::database::{
     database,
@@ -8,7 +10,7 @@ use jsy_mk_194_rs::units::kilowatt_hour;
 
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::{ database::database::initialise_database};
+    use home_power_monitor::database::database::initialise_database;
     use tracing::info;
     let config = database::Config {
         ip_address: "127.0.0.1".to_string(),
@@ -18,12 +20,14 @@ async fn main() {
         password: "admin".to_string(),
     };
     home_power_monitor::init_tracing();
-    let client = initialise_database(config)
-        .await
-        .expect("database init should succeed");
+    let client = Arc::new(
+        initialise_database(config)
+            .await
+            .expect("database init should succeed"),
+    );
 
     let config = database_reader::Config {
-        client,
+        client: client,
         device_id: 1,
     };
     let reader = DatabaseReader::new(config);

@@ -7,7 +7,9 @@ pub mod screen;
 use jsy_mk_194_rs::units::{Energy, Power};
 
 use crate::agents::{
-    calculators::accumalator_agent::AccumulatedEnergyUpdate,
+    calculators::{
+        accumalator_agent::AccumulatedEnergyUpdate, database_reader_agent::DatabaseReaderMessage,
+    },
     inputs::{Button, power_meter_agent::PowerReading},
     screen::ui_display::ScreenMessage,
 };
@@ -20,9 +22,10 @@ pub enum Payloads {
     ScreenUpdate(ScreenMessage),
     AveragePowerUpdate(Power),
     AccumalatedEnergyUpdate(AccumulatedEnergyUpdate),
+    DatabaseReader(DatabaseReaderMessage),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Hash, Eq)]
 #[non_exhaustive]
 pub enum Addresses {
     Core,
@@ -35,4 +38,5 @@ pub enum Addresses {
     Screen,
     AverageAgent,
     Accumalator,
+    DatabaseReader,
 }

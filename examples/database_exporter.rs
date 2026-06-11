@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use home_power_monitor::{agents::inputs::power_meter_agent, database::database, postmaster};
 use jsy_mk_194_rs::types::Baudrate;
 
@@ -20,9 +22,11 @@ async fn main() {
         password: "admin".to_string(),
     };
     home_power_monitor::init_tracing();
-    let client = initialise_database(config)
-        .await
-        .expect("database init should succeed");
+    let client = Arc::new(
+        initialise_database(config)
+            .await
+            .expect("database init should succeed"),
+    );
 
     // Seed the device so inserts into raw_readings(device_id) satisfy the FK.
     upsert_device(&client, 1, "Example meter".to_string())
@@ -32,7 +36,9 @@ async fn main() {
     postmaster::register_agent!(
         Database,
         DatabaseExporter,
-        database_exporter::Config { client }
+        database_exporter::Config {
+            client: Arc::clone(&client)
+        }
     )
     .expect("database exporter registration should succeed");
 

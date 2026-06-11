@@ -9,7 +9,7 @@ use crate::{
 use jsy_mk_194_rs::units::{kilowatt_hour, watt};
 use post_haste::agent::{Agent, Inbox};
 use rumqttc::{AsyncClient, MqttOptions, QoS};
-use tracing::{error, info, warn};
+use tracing::{error, info, trace, warn};
 
 const DISCOVERY_TOPIC: &str = "homeassistant/sensor/home_power_monitor_active_power/config";
 const STATE_TOPIC: &str = "home_power_monitor/power/active_w";
@@ -144,7 +144,7 @@ impl MQTTExporterAgent {
     ) -> Result<(), rumqttc::ClientError> {
         let payload = reading.reading.active_power.get::<watt>().to_string();
         self.publish(STATE_TOPIC, &payload, false).await?;
-        info!(topic = STATE_TOPIC, payload = %payload, "Published MQTT power state");
+        trace!(topic = STATE_TOPIC, payload = %payload, "Published MQTT power state");
         Ok(())
     }
 
@@ -154,7 +154,7 @@ impl MQTTExporterAgent {
     ) -> Result<(), rumqttc::ClientError> {
         let payload = update.lifetime_energy.get::<kilowatt_hour>().to_string();
         self.publish(ENERGY_STATE_TOPIC, &payload, false).await?;
-        info!(topic = ENERGY_STATE_TOPIC, payload = %payload, "Published MQTT energy state");
+        trace!(topic = ENERGY_STATE_TOPIC, payload = %payload, "Published MQTT energy state");
         Ok(())
     }
 
