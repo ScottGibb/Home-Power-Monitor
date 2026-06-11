@@ -7,10 +7,10 @@ pub mod screen;
 use jsy_mk_194_rs::units::{Energy, Power};
 
 use crate::agents::{
-    calculators::{
-        accumalator_agent::AccumulatedEnergyUpdate, database_reader_agent::DatabaseReaderMessage,
+    calculators::accumalator_agent::AccumulatedEnergyUpdate,
+    inputs::{
+        Button, database_reader_agent::DatabaseReaderMessage, power_meter_agent::PowerReading,
     },
-    inputs::{Button, power_meter_agent::PowerReading},
     screen::ui_display::ScreenMessage,
 };
 

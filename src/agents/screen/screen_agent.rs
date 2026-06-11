@@ -9,8 +9,8 @@ use crate::{
     Addresses,
     agents::{
         Payloads,
-        calculators::database_reader_agent::{DatabaseReaderMessage, Reading},
         inputs::Button,
+        inputs::database_reader_agent::{DatabaseReaderMessage, Reading},
         screen::{
             self,
             ui_display::{ScreenData, UIDisplay},

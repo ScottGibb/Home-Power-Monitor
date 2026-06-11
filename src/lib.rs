@@ -10,7 +10,7 @@ pub mod database;
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
 #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
 use crate::{
-    agents::calculators::database_reader_agent::DatabaseReaderAgent,
+    agents::inputs::database_reader_agent::DatabaseReaderAgent,
     config::get_database_reader_agent_config,
 };
 
@@ -131,7 +131,7 @@ pub async fn setup_math_agents() {
 #[cfg(feature = "database")]
 pub async fn setup_database_agents(id: i64) {
     #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-    use crate::agents::calculators::database_reader_agent::{DatabaseReaderMessage, Reading};
+    use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Reading};
 
     let client = Arc::new(initialise_database(get_database_config()).await.unwrap());
     upsert_device(&client, 1, "Main".to_string()).await.unwrap();
