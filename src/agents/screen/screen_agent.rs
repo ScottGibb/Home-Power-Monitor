@@ -135,6 +135,9 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                         warn!("ScreenAgent received an unknown message type");
                     }
                 },
+                _ => {
+                    warn!("ScreenAgent received an unknown message type");
+                }
             }
         }
     }
