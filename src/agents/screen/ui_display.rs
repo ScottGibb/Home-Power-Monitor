@@ -1,5 +1,16 @@
+use std::time::Duration;
+
 use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
 use rust_decimal::Decimal;
+
+use crate::{
+    agents::{
+        Addresses, Payloads,
+        inputs::database_reader_agent::{DatabaseReaderMessage, Topic},
+        screen::screen_agent::ScreenAgent,
+    },
+    postmaster,
+};
 
 pub trait UIDisplay {
     fn update_display(&mut self, screen_data: ScreenData) -> impl std::future::Future<Output = ()>;
@@ -16,10 +27,14 @@ pub enum ScreenData {
     DailyEnergy(Energy),
     // The total cost for the day
     DailyCost(Decimal),
-    // The total energy used for the month, which includes daily average, highest day and the current total
+    // The total energy used for the month
     Monthly(Energy),
+    // The total cost for the month
+    MonthlyCost(Decimal),
     // The total energy used for the year
     Yearly(Energy),
+    // The total cost for the year
+    YearlyCost(Decimal),
     Message(ScreenMessage),
 }
 
@@ -27,4 +42,86 @@ pub enum ScreenData {
 pub enum ScreenMessage {
     Custom { title: String, content: String },
     Error(String),
+}
+
+impl<S: UIDisplay> ScreenAgent<S> {
+    const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
+    const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
+    const DEFAULT_UPDATE_INTERVAL: Duration = Duration::from_hours(8);
+    pub async fn next(&self, current_screen: ScreenData) -> ScreenData {
+        let new_screen = match current_screen {
+            ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
+            ScreenData::Average(_) => ScreenData::DailyEnergy(self.daily_energy),
+            ScreenData::DailyEnergy(_) => ScreenData::DailyCost(self.daily_cost),
+            ScreenData::DailyCost(_) => ScreenData::Monthly(self.monthly_energy),
+            ScreenData::Monthly(_) => ScreenData::MonthlyCost(self.monthly_cost),
+            ScreenData::MonthlyCost(_) => ScreenData::Yearly(self.yearly_energy),
+            ScreenData::Yearly(_) => ScreenData::YearlyCost(self.yearly_cost),
+            ScreenData::YearlyCost(_) => ScreenData::Instantaneous(self.current_power),
+            _ => ScreenData::Instantaneous(self.current_power),
+        };
+        self.update_screen_refresh_rate(&new_screen).await;
+        new_screen
+    }
+
+    pub async fn previous(&self, current_screen: ScreenData) -> ScreenData {
+        let new_screen = match current_screen {
+            ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
+            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.yearly_energy),
+            ScreenData::DailyEnergy(_) => ScreenData::Average(self.average_power),
+            ScreenData::DailyCost(_) => ScreenData::DailyEnergy(self.daily_energy),
+            ScreenData::Monthly(_) => ScreenData::DailyCost(self.daily_cost),
+            ScreenData::MonthlyCost(_) => ScreenData::Monthly(self.monthly_energy),
+            ScreenData::Yearly(_) => ScreenData::MonthlyCost(self.monthly_cost),
+            ScreenData::YearlyCost(_) => ScreenData::Instantaneous(self.current_power),
+            _ => ScreenData::Instantaneous(self.current_power),
+        };
+
+        self.update_screen_refresh_rate(&new_screen).await;
+        new_screen
+    }
+
+    async fn update_screen_refresh_rate(&self, screen: &ScreenData) {
+        match screen {
+            ScreenData::Monthly(_) | ScreenData::MonthlyCost(_) => {
+                self.update_screen_database_refresh_rate(
+                    Topic::Monthly,
+                    Self::MONTHLY_UPDATE_INTERVAL,
+                )
+                .await;
+            }
+            ScreenData::Yearly(_) | ScreenData::YearlyCost(_) => {
+                self.update_screen_database_refresh_rate(
+                    Topic::Yearly,
+                    Self::YEARLY_UPDATE_INTERVAL,
+                )
+                .await;
+            }
+            _ => {
+                // Put it back to default refresh rate for non-database screens to avoid unnecessary database load
+                self.update_screen_database_refresh_rate(
+                    Topic::Monthly,
+                    Self::DEFAULT_UPDATE_INTERVAL,
+                )
+                .await;
+            }
+        }
+    }
+    async fn update_screen_database_refresh_rate(&self, reading: Topic, period: Duration) {
+        let message = DatabaseReaderMessage::Subscribe {
+            address: Addresses::Screen,
+            period,
+            reading,
+        };
+
+        if let Err(err) = postmaster::send(
+            Addresses::DatabaseReader,
+            Addresses::Core,
+            Payloads::DatabaseReader(message),
+        )
+        .await
+        {
+            tracing::warn!(error = ?err, "Failed to update screen database refresh rate");
+        }
+    }
 }

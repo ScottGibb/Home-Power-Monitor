@@ -9,8 +9,12 @@ use crate::{
     Addresses,
     agents::{
         Payloads,
-        inputs::Button,
-        inputs::database_reader_agent::{DatabaseReaderMessage, Reading},
+        calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
+        inputs::{
+            Button,
+            database_reader_agent::{DatabaseReaderMessage, Topic},
+            power_meter_agent::PowerReading,
+        },
         screen::{
             self,
             ui_display::{ScreenData, UIDisplay},
@@ -23,16 +27,16 @@ use crate::{
 pub struct ScreenAgent<S: UIDisplay> {
     _address: Addresses,
     screen: S,
-    current_power: Power,
-    average_power: Power,
-    daily_cost: Decimal,
-    daily_energy: Energy,
+    pub(crate) current_power: Power,
+    pub(crate) average_power: Power,
+    pub(crate) daily_cost: Decimal,
+    pub(crate) daily_energy: Energy,
 
-    monthly_cost: Decimal,
-    monthly_energy: Energy,
+    pub(crate) monthly_cost: Decimal,
+    pub(crate) monthly_energy: Energy,
 
-    yearly_cost: Decimal,
-    yearly_energy: Energy,
+    pub(crate) yearly_cost: Decimal,
+    pub(crate) yearly_energy: Energy,
 }
 
 pub struct Config<S: UIDisplay> {
@@ -63,12 +67,7 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
             let received_message = inbox.recv().await.unwrap();
             match received_message.payload {
                 Payloads::ButtonPressed(button) => {
-                    let current_screen = self.screen.get_current_screen();
-                    let new_screen = match button {
-                        Button::NextScreen => self.next(current_screen).await,
-                        Button::PreviousScreen => self.previous(current_screen).await,
-                    };
-                    self.screen.update_display(new_screen).await;
+                    self.handle_button_press(button).await;
                 }
                 Payloads::ScreenUpdate(message) => {
                     self.screen
@@ -76,143 +75,127 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                         .await;
                 }
                 Payloads::PowerReading(reading) => {
-                    // Update Internal Power State
-                    self.current_power = reading.reading.active_power;
-                    if let ScreenData::Instantaneous(_) = self.screen.get_current_screen() {
-                        self.screen
-                            .update_display(ScreenData::Instantaneous(self.current_power))
-                            .await;
-                    };
+                    self.handle_power_update(reading).await;
                 }
                 Payloads::AveragePowerUpdate(reading) => {
-                    self.average_power = reading;
-                    if let ScreenData::Average(_) = self.screen.get_current_screen() {
-                        self.screen
-                            .update_display(ScreenData::Average(self.average_power))
-                            .await;
-                    };
+                    self.handle_average_power_update(reading).await;
                 }
                 Payloads::AccumalatedEnergyUpdate(reading) => {
-                    self.daily_cost = reading.cost;
-                    self.daily_energy = reading.energy;
-                    trace!(daily_energy = ?self.daily_energy, daily_cost = ?self.daily_cost, "Received new accumulated energy update");
-                    match self.screen.get_current_screen() {
-                        ScreenData::DailyEnergy(_) => {
-                            self.screen
-                                .update_display(ScreenData::DailyEnergy(self.daily_energy))
-                                .await;
-                        }
-                        ScreenData::DailyCost(_) => {
-                            self.screen
-                                .update_display(ScreenData::DailyCost(self.daily_cost))
-                                .await;
-                        }
-                        _ => {}
-                    }
+                    self.handle_accumalated_energy_update(reading).await;
                 }
-                Payloads::DatabaseReader(message) => match message {
-                    DatabaseReaderMessage::Reading(reading, value) => match reading {
-                        Reading::Monthly => {
-                            self.monthly_energy = value;
-                            if let ScreenData::Monthly(_) = self.screen.get_current_screen() {
-                                self.screen
-                                    .update_display(ScreenData::Monthly(self.monthly_energy))
-                                    .await;
-                            };
-                        }
-                        Reading::Yearly => {
-                            self.yearly_energy = value;
-                            if let ScreenData::Yearly(_) = self.screen.get_current_screen() {
-                                self.screen
-                                    .update_display(ScreenData::Yearly(self.yearly_energy))
-                                    .await;
-                            };
-                        }
-                        _ => {}
-                    },
-
-                    _ => {
-                        warn!("ScreenAgent received an unknown message type");
-                    }
-                },
-                _ => {
-                    warn!("ScreenAgent received an unknown message type");
+                Payloads::DatabaseReader(message) => {
+                    self.handle_database_update(message).await;
                 }
+                Payloads::CostUpdate(message) => {
+                    self.handle_cost_update(message).await;
+                } // _ => {
+                  //     warn!(payload = ?received_message.payload, "ScreenAgent received an unknown message");
+                  // }
             }
         }
     }
 }
+
 impl<S: UIDisplay> ScreenAgent<S> {
-    const MONTHLY_UPDATE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(2);
-    const YEARLY_UPDATE_INTERVAL: std::time::Duration = std::time::Duration::from_secs(4);
-    const DEFAULT_UPDATE_INTERVAL: std::time::Duration = std::time::Duration::from_hours(8);
-    pub async fn next(&self, current_screen: ScreenData) -> ScreenData {
-        let new_screen = match current_screen {
-            ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
-            ScreenData::Average(_) => ScreenData::DailyEnergy(self.daily_energy),
-            ScreenData::DailyEnergy(_) => ScreenData::DailyCost(self.daily_cost),
-            ScreenData::DailyCost(_) => ScreenData::Monthly(self.monthly_energy),
-            ScreenData::Monthly(_) => ScreenData::Yearly(self.yearly_energy),
-            ScreenData::Yearly(_) => ScreenData::Instantaneous(self.current_power),
-            _ => ScreenData::Instantaneous(self.current_power),
-        };
-        self.update_screen_refresh_rate(&new_screen).await;
-        new_screen
-    }
-
-    pub async fn previous(&self, current_screen: ScreenData) -> ScreenData {
-        let new_screen = match current_screen {
-            ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
-            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.yearly_energy),
-            ScreenData::DailyEnergy(_) => ScreenData::Average(self.average_power),
-            ScreenData::DailyCost(_) => ScreenData::DailyEnergy(self.daily_energy),
-            ScreenData::Monthly(_) => ScreenData::DailyCost(self.daily_cost),
-            ScreenData::Yearly(_) => ScreenData::Monthly(self.monthly_energy),
-            _ => ScreenData::Instantaneous(self.current_power),
-        };
-
-        self.update_screen_refresh_rate(&new_screen).await;
-        new_screen
-    }
-
-    async fn update_screen_refresh_rate(&self, screen: &ScreenData) {
-        match screen {
-            ScreenData::Monthly(_) => {
-                self.update_screen_database_refresh_rate(
-                    Reading::Monthly,
-                    Self::MONTHLY_UPDATE_INTERVAL,
-                )
-                .await;
+    async fn handle_cost_update(&mut self, message: CostMessage) {
+        match message {
+            CostMessage::DailyCostUpdate(cost) => {
+                self.daily_cost = cost;
+                if let ScreenData::DailyCost(_) = self.screen.get_current_screen() {
+                    self.screen
+                        .update_display(ScreenData::DailyCost(self.daily_cost))
+                        .await;
+                };
             }
-            ScreenData::Yearly(_) => {
-                self.update_screen_database_refresh_rate(
-                    Reading::Yearly,
-                    Self::YEARLY_UPDATE_INTERVAL,
-                )
-                .await;
+            CostMessage::MonthlyCostUpdate(cost) => {
+                self.monthly_cost = cost;
+                if let ScreenData::MonthlyCost(_) = self.screen.get_current_screen() {
+                    self.screen
+                        .update_display(ScreenData::MonthlyCost(self.monthly_cost))
+                        .await;
+                };
             }
-            _ => {
-                // Put it back to default refresh rate for non-database screens to avoid unnecessary database load
-                self.update_screen_database_refresh_rate(
-                    Reading::Monthly,
-                    Self::DEFAULT_UPDATE_INTERVAL,
-                )
-                .await;
+            CostMessage::YearlyCostUpdate(cost) => {
+                self.yearly_cost = cost;
+                if let ScreenData::YearlyCost(_) = self.screen.get_current_screen() {
+                    self.screen
+                        .update_display(ScreenData::YearlyCost(self.yearly_cost))
+                        .await;
+                };
+            }
+            CostMessage::AccumulatedCostUpdate(cost) => {
+                self.daily_cost = cost;
+                if let ScreenData::DailyCost(_) = self.screen.get_current_screen() {
+                    self.screen
+                        .update_display(ScreenData::DailyCost(self.daily_cost))
+                        .await;
+                };
             }
         }
     }
-    async fn update_screen_database_refresh_rate(&self, reading: Reading, period: Duration) {
-        let message = DatabaseReaderMessage::Subscribe {
-            address: Addresses::Screen,
-            period,
-            reading,
+    async fn handle_database_update(&mut self, message: DatabaseReaderMessage) {
+        match message {
+            DatabaseReaderMessage::Reading(reading, value) => match reading {
+                Topic::Monthly => {
+                    self.monthly_energy = value;
+                    if let ScreenData::Monthly(_) = self.screen.get_current_screen() {
+                        self.screen
+                            .update_display(ScreenData::Monthly(self.monthly_energy))
+                            .await;
+                    };
+                }
+                Topic::Yearly => {
+                    self.yearly_energy = value;
+                    if let ScreenData::Yearly(_) = self.screen.get_current_screen() {
+                        self.screen
+                            .update_display(ScreenData::Yearly(self.yearly_energy))
+                            .await;
+                    };
+                }
+                _ => {
+                    warn!("ScreenAgent received an unknown reading type in database message");
+                }
+            },
+
+            _ => {
+                warn!("ScreenAgent received an unknown message type");
+            }
+        }
+    }
+
+    async fn handle_accumalated_energy_update(&mut self, reading: AccumulatedEnergyUpdate) {
+        self.daily_energy = reading.energy;
+        if let ScreenData::DailyEnergy(_) = self.screen.get_current_screen() {
+            self.screen
+                .update_display(ScreenData::DailyEnergy(self.daily_energy))
+                .await;
         };
-        postmaster::send(
-            Addresses::DatabaseReader,
-            Addresses::Core,
-            Payloads::DatabaseReader(message),
-        )
-        .await
-        .unwrap();
+    }
+
+    async fn handle_average_power_update(&mut self, reading: Power) {
+        self.average_power = reading;
+        if let ScreenData::Average(_) = self.screen.get_current_screen() {
+            self.screen
+                .update_display(ScreenData::Average(self.average_power))
+                .await;
+        };
+    }
+
+    async fn handle_power_update(&mut self, reading: PowerReading) {
+        // Update Internal Power State
+        self.current_power = reading.reading.active_power;
+        if let ScreenData::Instantaneous(_) = self.screen.get_current_screen() {
+            self.screen
+                .update_display(ScreenData::Instantaneous(self.current_power))
+                .await;
+        };
+    }
+    async fn handle_button_press(&mut self, button: Button) {
+        let current_screen = self.screen.get_current_screen();
+        let new_screen = match button {
+            Button::NextScreen => self.next(current_screen).await,
+            Button::PreviousScreen => self.previous(current_screen).await,
+        };
+        self.screen.update_display(new_screen).await;
     }
 }

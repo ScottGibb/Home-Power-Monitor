@@ -1,7 +1,6 @@
 use home_power_monitor::agents::calculators::accumalator_agent::{self, AccumalatorAgent};
 use home_power_monitor::postmaster;
 use jsy_mk_194_rs::units::kilowatt_hour;
-use rust_decimal::Decimal;
 
 use home_power_monitor::agents::{
     Addresses, Payloads, exports::mqtt_exporter_agent::MQTTExporterAgent,
@@ -35,9 +34,6 @@ async fn main() {
         AccumalatorAgent,
         accumalator_agent::Config {
             receivers: vec![Addresses::MQTT],
-            standing_charge: Decimal::from_f32_retain(0.00).expect("valid standing charge"),
-            tarrif: Decimal::from_f32_retain(0.15).expect("valid tarrif"),
-            starting_cost: Decimal::from_f32_retain(0.0).expect("valid starting cost"),
             starting_energy: Energy::new::<kilowatt_hour>(0.0),
         }
     )

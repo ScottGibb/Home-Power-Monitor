@@ -128,6 +128,28 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
             };
             vec![title, content]
         }
+        ScreenData::MonthlyCost(cost) => {
+            let title = match center_string("Monthly Cost (£)", COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            let value = match center_string(&format!("{:.2}", cost), COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            vec![title, value]
+        }
+        ScreenData::YearlyCost(cost) => {
+            let title = match center_string("Yearly Cost (£)", COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            let value = match center_string(&format!("{:.2}", cost), COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            vec![title, value]
+        }
     };
 
     for (row, line) in lines.iter().enumerate().take(ROWS) {

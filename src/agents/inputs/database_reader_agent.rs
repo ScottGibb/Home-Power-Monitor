@@ -13,8 +13,11 @@ use crate::{
     postmaster::{self, Message},
 };
 
+pub type Subscribers = HashMap<Addresses, Vec<SubscriberConfig>>;
+
 pub struct Config {
     pub database: DatabaseReader,
+    pub subscribers: Subscribers,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -22,31 +25,31 @@ pub enum DatabaseReaderMessage {
     Subscribe {
         address: Addresses,
         period: Duration,
-        reading: Reading,
+        reading: Topic,
     },
     Unsubscribe {
         address: Addresses,
     },
-    Reading(Reading, Energy),
+    Reading(Topic, Energy),
 }
 
 #[derive(Debug, Clone, PartialEq)]
-pub enum Reading {
+pub enum Topic {
     Daily,
     Monthly,
     Yearly,
 }
 
 pub struct SubscriberConfig {
-    period: Duration,
-    reading: Reading,
-    last_sent: Option<Instant>,
+    pub period: Duration,
+    pub reading: Topic,
+    pub last_sent: Instant,
 }
 
 pub struct DatabaseReaderAgent {
     address: Addresses,
     database: DatabaseReader,
-    subscribers: HashMap<Addresses, SubscriberConfig>,
+    subscribers: Subscribers,
 }
 
 impl Agent for DatabaseReaderAgent {
@@ -57,7 +60,7 @@ impl Agent for DatabaseReaderAgent {
         Self {
             address,
             database: config.database,
-            subscribers: HashMap::new(),
+            subscribers: config.subscribers,
         }
     }
 
@@ -81,16 +84,18 @@ impl Agent for DatabaseReaderAgent {
 impl DatabaseReaderAgent {
     async fn handle_tick(&mut self) {
         let now = Instant::now();
-        let due: Vec<(Addresses, Reading)> = self
+        let due: Vec<(Addresses, Topic)> = self
             .subscribers
             .iter()
-            .filter_map(|(addr, cfg)| {
-                let last = cfg.last_sent?;
-                if now.duration_since(last) >= cfg.period {
-                    Some((*addr, cfg.reading.clone()))
-                } else {
-                    None
-                }
+            .flat_map(|(addr, configs)| {
+                configs.iter().filter_map(move |cfg| {
+                    let last = cfg.last_sent;
+                    if now.duration_since(last) >= cfg.period {
+                        Some((*addr, cfg.reading.clone()))
+                    } else {
+                        None
+                    }
+                })
             })
             .collect();
 
@@ -112,14 +117,17 @@ impl DatabaseReaderAgent {
             {
                 Ok(_) => {
                     trace!(addr = ?addr, reading = ?reading, energy = ?energy, "DatabaseReaderAgent sent energy update");
-                    if let Some(cfg) = self.subscribers.get_mut(&addr) {
-                        cfg.last_sent = Some(Instant::now());
-                    }
                 }
                 Err(err) => {
                     warn!(error = ?err, addr = ?addr, "DatabaseReaderAgent failed to send energy update")
                 }
             };
+
+            if let Some(configs) = self.subscribers.get_mut(&addr) {
+                for cfg in configs.iter_mut().filter(|cfg| cfg.reading == reading) {
+                    cfg.last_sent = Instant::now();
+                }
+            }
         }
     }
 
@@ -131,14 +139,14 @@ impl DatabaseReaderAgent {
                     period,
                     reading,
                 } => {
-                    self.subscribers.insert(
-                        address,
-                        SubscriberConfig {
+                    self.subscribers
+                        .entry(address)
+                        .or_default()
+                        .push(SubscriberConfig {
                             period,
-                            reading,                         // Use the provided reading
-                            last_sent: Some(Instant::now()), // Start the clock now
-                        },
-                    );
+                            reading,
+                            last_sent: Instant::now(),
+                        });
                 }
                 DatabaseReaderMessage::Unsubscribe { address } => {
                     self.subscribers.remove(&address);
@@ -153,7 +161,7 @@ impl DatabaseReaderAgent {
         }
     }
 
-    async fn get_energy_reading(&self, reading: &Reading) -> Result<Energy, tokio_postgres::Error> {
+    async fn get_energy_reading(&self, reading: &Topic) -> Result<Energy, tokio_postgres::Error> {
         let date = chrono::Utc::now().date_naive();
         let year_month = YearMonth {
             year: date.year(),
@@ -161,9 +169,9 @@ impl DatabaseReaderAgent {
         };
 
         match reading {
-            Reading::Daily => self.database.get_daily_energy(date).await,
-            Reading::Monthly => self.database.get_monthly_energy(year_month).await,
-            Reading::Yearly => self.database.get_yearly_energy(year_month.year).await,
+            Topic::Daily => self.database.get_daily_energy(date).await,
+            Topic::Monthly => self.database.get_monthly_energy(year_month).await,
+            Topic::Yearly => self.database.get_yearly_energy(year_month.year).await,
         }
     }
 }

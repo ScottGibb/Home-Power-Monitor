@@ -148,7 +148,7 @@ impl UIDisplay for FtdiScreenAgent {
     async fn update_display(&mut self, screen_data: ScreenData) {
         match self.screen_tx.send(screen_data.clone()).await {
             Ok(()) => {
-                info!("Sent screen update successfully");
+                trace!("Sent screen update successfully");
             }
             Err(err) => warn!("Failed to send screen update: {:?}", err),
         }

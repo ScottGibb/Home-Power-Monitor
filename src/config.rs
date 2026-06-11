@@ -1,14 +1,19 @@
-use std::path::PathBuf;
+use std::{collections::HashMap, path::PathBuf};
 #[cfg(all(
     any(feature = "mock-screen", feature = "ftdi-screen"),
     feature = "database"
 ))]
-use std::sync::Arc;
+use std::{sync::Arc, time::Duration};
 
 #[cfg(feature = "csv")]
 use crate::agents::exports::csv_exporter_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
+#[cfg(all(
+    any(feature = "mock-screen", feature = "ftdi-screen"),
+    feature = "database"
+))]
+use crate::agents::inputs::database_reader_agent::Topic;
 #[cfg(feature = "database")]
 use crate::{agents::exports::database_exporter, database::database};
 #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
@@ -19,6 +24,7 @@ use crate::agents::{
     calculators::{
         accumalator_agent,
         average_agent::{self, AverageAgent},
+        cost_agent::{self, CostSubscribers, SubscriptionTopic},
     },
     inputs::{
         Button,
@@ -36,7 +42,13 @@ use jsy_mk_194_rs::{
     types::Baudrate,
     units::{Energy, kilowatt_hour},
 };
+use rumqttc::tokio_rustls::rustls::crypto::hash::Hash;
 use rust_decimal::Decimal;
+#[cfg(all(
+    any(feature = "mock-screen", feature = "ftdi-screen"),
+    feature = "database"
+))]
+use tokio::time::Instant;
 #[cfg(feature = "database")]
 use tokio_postgres::Client;
 use tracing::info;
@@ -101,16 +113,14 @@ pub fn get_average_agent_config() -> average_agent::Config {
 }
 pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let mut receivers = Vec::new();
+    receivers.push(Addresses::CostAgent);
     #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     receivers.push(Addresses::Screen);
     #[cfg(feature = "mqtt")]
     receivers.push(Addresses::MQTT);
     accumalator_agent::Config {
         receivers,
-        standing_charge: Decimal::from_f32_retain(0.4798).expect("valid standing charge"),
-        starting_cost: Decimal::from_f32_retain(0.0).expect("valid starting cost"),
         starting_energy: Energy::new::<kilowatt_hour>(0.0),
-        tarrif: Decimal::from_f32_retain(0.15).expect("valid tarrif"),
     }
 }
 #[cfg(feature = "database")]
@@ -134,7 +144,59 @@ pub fn get_database_reader_agent_config(
 ) -> database_reader_agent::Config {
     let db_reader_config = database_reader::Config { client, device_id };
     let database_reader = DatabaseReader::new(db_reader_config);
+    let mut subscribers = HashMap::new();
+    subscribers.insert(
+        Addresses::Screen,
+        vec![
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Monthly,
+                last_sent: Instant::now(),
+            },
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Yearly,
+                last_sent: Instant::now(),
+            },
+        ],
+    );
+    subscribers.insert(
+        Addresses::CostAgent,
+        vec![
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Monthly,
+                last_sent: Instant::now(),
+            },
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Yearly,
+                last_sent: Instant::now(),
+            },
+        ],
+    );
+
     database_reader_agent::Config {
         database: database_reader,
+        subscribers,
+    }
+}
+
+pub fn get_cost_agent_config() -> cost_agent::Config {
+    let mut subscribers: CostSubscribers = HashMap::new();
+
+    subscribers.insert(
+        Addresses::Screen,
+        vec![
+            SubscriptionTopic::AccumulatedCost,
+            SubscriptionTopic::DailyCost,
+            SubscriptionTopic::MonthlyCost,
+            SubscriptionTopic::YearlyCost,
+        ],
+    );
+    cost_agent::Config {
+        tarrif: Decimal::from_f32_retain(0.2586).unwrap(),
+        standing_charge: Decimal::from_f32_retain(0.4798).unwrap(),
+        subscribers,
     }
 }

@@ -45,8 +45,14 @@ use crate::{
 };
 
 use crate::{
-    agents::calculators::accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
-    config::{get_accumalator_agent_config, get_power_meter_config, get_terminal_button_configs},
+    agents::calculators::{
+        accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
+        cost_agent::CostAgent,
+    },
+    config::{
+        get_accumalator_agent_config, get_cost_agent_config, get_power_meter_config,
+        get_terminal_button_configs,
+    },
     database::database::initialise_database,
 };
 use crate::{
@@ -96,7 +102,7 @@ use std::sync::mpsc::Sender;
 
 pub async fn setup_agents() {
     let power_meter_config = get_power_meter_config();
-    let id = power_meter_config.id.clone();
+    let id = power_meter_config.id;
     postmaster::register_agent!(DebugAgent, DebugAgent, ()).unwrap();
     setup_math_agents().await;
     #[cfg(feature = "csv")]
@@ -127,11 +133,12 @@ pub async fn setup_math_agents() {
         get_accumalator_agent_config()
     )
     .unwrap();
+    postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config()).unwrap();
 }
 #[cfg(feature = "database")]
 pub async fn setup_database_agents(id: i64) {
     #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-    use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Reading};
+    use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
 
     let client = Arc::new(initialise_database(get_database_config()).await.unwrap());
     upsert_device(&client, 1, "Main".to_string()).await.unwrap();
@@ -160,7 +167,7 @@ pub async fn setup_database_agents(id: i64) {
         Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
             address: Addresses::Screen,
             period: std::time::Duration::from_mins(30),
-            reading: Reading::Monthly,
+            reading: Topic::Monthly,
         }),
     )
     .await
@@ -172,7 +179,7 @@ pub async fn setup_database_agents(id: i64) {
         Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
             address: Addresses::Screen,
             period: std::time::Duration::from_hours(8),
-            reading: Reading::Yearly,
+            reading: Topic::Yearly,
         }),
     )
     .await
