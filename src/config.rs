@@ -9,15 +9,17 @@ use std::{sync::Arc, time::Duration};
 use crate::agents::exports::csv_exporter_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
-#[cfg(all(
-    any(feature = "mock-screen", feature = "ftdi-screen"),
-    feature = "database"
-))]
-use crate::agents::inputs::database_reader_agent::Topic;
 #[cfg(feature = "database")]
 use crate::{agents::exports::database_exporter, database::database};
 #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
 use crate::{agents::inputs::database_reader_agent, database::database_reader};
+#[cfg(all(
+    any(feature = "mock-screen", feature = "ftdi-screen"),
+    feature = "database"
+))]
+use crate::{
+    agents::inputs::database_reader_agent::Topic, database::database_reader::DatabaseReader,
+};
 
 use crate::agents::{
     Addresses,

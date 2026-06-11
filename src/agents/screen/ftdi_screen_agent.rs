@@ -10,13 +10,17 @@ use liquid_crystal::{
 use post_haste::agent::{Agent, Inbox};
 use rust_decimal::Decimal;
 use tokio::sync::mpsc::Sender;
-use tracing::{info, warn};
+use tracing::{info, trace, warn};
 
 use crate::{
     agents::{
         Addresses, Payloads,
-        inputs::Button,
-        screen::ui_display::{ScreenData, ScreenMessage, UIDisplay},
+        calculators::cost_agent::CostMessage,
+        inputs::{
+            Button,
+            database_reader_agent::{DatabaseReaderMessage, Topic},
+        },
+        screen::ui_display::{ScreenData, ScreenMessage, ScreenParamaters, UIDisplay},
     },
     database::database_reader::DatabaseReader,
 };
@@ -28,14 +32,7 @@ pub const SCREEN_HEIGHT: usize = 2;
 /// It should be used in a single-threaded context to avoid concurrency issues with the FTDI device and thus all pin mappings are fixed.
 pub struct FtdiScreenAgent {
     _address: Addresses,
-    current_power: Power,
-    average_power: Power,
-    daily_energy: Energy,
-    daily_cost: Decimal,
-    monthly_energy: Energy,
-    monthly_cost: Decimal,
-    yearly_energy: Energy,
-    yearly_cost: Decimal,
+    paramaters: ScreenParamaters,
     current_screen: ScreenData,
     screen_tx: Sender<ScreenData>,
 }
@@ -51,14 +48,16 @@ impl Agent for FtdiScreenAgent {
     async fn create(address: Self::Address, config: Self::Config) -> Self {
         Self {
             _address: address,
-            current_power: Power::default(),
-            average_power: Power::default(),
-            daily_energy: Energy::default(),
-            daily_cost: Decimal::default(),
-            monthly_energy: Energy::default(),
-            monthly_cost: Decimal::default(),
-            yearly_energy: Energy::default(),
-            yearly_cost: Decimal::default(),
+            paramaters: ScreenParamaters {
+                current_power: Power::default(),
+                average_power: Power::default(),
+                daily_cost: Decimal::default(),
+                daily_energy: Energy::default(),
+                monthly_cost: Decimal::default(),
+                monthly_energy: Energy::default(),
+                yearly_cost: Decimal::default(),
+                yearly_energy: Energy::default(),
+            },
             current_screen: ScreenData::Message(ScreenMessage::Custom {
                 title: "Initializing...".to_string(),
                 content: "".to_string(),
@@ -74,8 +73,8 @@ impl Agent for FtdiScreenAgent {
                 Payloads::ButtonPressed(button) => {
                     let current_screen = self.get_current_screen();
                     let new_screen = match button {
-                        Button::NextScreen => self.next(current_screen),
-                        Button::PreviousScreen => self.previous(current_screen),
+                        Button::NextScreen => self.paramaters.next(current_screen).await,
+                        Button::PreviousScreen => self.paramaters.previous(current_screen).await,
                     };
                     self.update_display(new_screen).await;
                 }
@@ -83,63 +82,97 @@ impl Agent for FtdiScreenAgent {
                     self.update_display(ScreenData::Message(message)).await;
                 }
                 Payloads::PowerReading(reading) => {
-                    self.current_power = reading.reading.active_power;
+                    self.paramaters.current_power = reading.reading.active_power;
                     if let ScreenData::Instantaneous(_) = self.get_current_screen() {
-                        self.update_display(ScreenData::Instantaneous(self.current_power))
-                            .await;
+                        self.update_display(ScreenData::Instantaneous(
+                            self.paramaters.current_power,
+                        ))
+                        .await;
                     };
                 }
                 Payloads::AveragePowerUpdate(reading) => {
-                    self.average_power = reading;
+                    self.paramaters.average_power = reading;
                     if let ScreenData::Average(_) = self.get_current_screen() {
-                        self.update_display(ScreenData::Average(self.average_power))
+                        self.update_display(ScreenData::Average(self.paramaters.average_power))
                             .await;
                     };
                 }
                 Payloads::AccumalatedEnergyUpdate(reading) => {
-                    self.daily_energy = reading.energy;
-                    self.daily_cost = reading.cost;
+                    self.paramaters.daily_energy = reading.energy;
                     match self.get_current_screen() {
                         ScreenData::DailyEnergy(_) => {
-                            self.update_display(ScreenData::DailyEnergy(self.daily_energy))
-                                .await;
+                            self.update_display(ScreenData::DailyEnergy(
+                                self.paramaters.daily_energy,
+                            ))
+                            .await;
                         }
                         ScreenData::DailyCost(_) => {
-                            self.update_display(ScreenData::DailyCost(self.daily_cost))
+                            self.update_display(ScreenData::DailyCost(self.paramaters.daily_cost))
                                 .await;
                         }
                         _ => {}
                     }
                 }
-                _ => {
-                    warn!(payload = ?received_message.payload, "FtdiScreenAgent received an unknown message");
-                }
-            }
-        }
-    }
-}
+                Payloads::DatabaseReader(message) => match message {
+                    DatabaseReaderMessage::Reading(reading, value) => match reading {
+                        Topic::Monthly => {
+                            self.paramaters.monthly_energy = value;
+                            if let ScreenData::Monthly(_) = self.get_current_screen() {
+                                self.update_display(ScreenData::Monthly(
+                                    self.paramaters.monthly_energy,
+                                ))
+                                .await;
+                            };
+                        }
+                        Topic::Yearly => {
+                            self.paramaters.yearly_energy = value;
+                            if let ScreenData::Yearly(_) = self.get_current_screen() {
+                                self.update_display(ScreenData::Yearly(
+                                    self.paramaters.yearly_energy,
+                                ))
+                                .await;
+                            };
+                        }
+                        _ => {
+                            warn!(
+                                "ScreenAgent received an unknown reading type in database message"
+                            );
+                        }
+                    },
 
-impl FtdiScreenAgent {
-    pub fn next(&self, current_screen: ScreenData) -> ScreenData {
-        match current_screen {
-            ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
-            ScreenData::Average(_) => ScreenData::DailyEnergy(self.daily_energy),
-            ScreenData::DailyEnergy(_) => ScreenData::DailyCost(self.daily_cost),
-            ScreenData::DailyCost(_) => ScreenData::Monthly(self.monthly_energy),
-            ScreenData::Monthly(_) => ScreenData::Yearly(self.yearly_energy),
-            ScreenData::Yearly(_) => ScreenData::Instantaneous(self.current_power),
-            _ => ScreenData::Instantaneous(self.current_power),
-        }
-    }
-    pub fn previous(&self, current_screen: ScreenData) -> ScreenData {
-        match current_screen {
-            ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
-            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.yearly_energy),
-            ScreenData::DailyEnergy(_) => ScreenData::Average(self.average_power),
-            ScreenData::DailyCost(_) => ScreenData::DailyEnergy(self.daily_energy),
-            ScreenData::Monthly(_) => ScreenData::DailyCost(self.daily_cost),
-            ScreenData::Yearly(_) => ScreenData::Monthly(self.monthly_energy),
-            _ => ScreenData::Instantaneous(self.current_power),
+                    _ => {
+                        warn!("ScreenAgent received an unknown message type");
+                    }
+                },
+                Payloads::CostUpdate(message) => match message {
+                    CostMessage::AccumulatedCostUpdate(cost) => {
+                        self.paramaters.daily_cost = cost;
+                        if let ScreenData::DailyCost(_) = self.get_current_screen() {
+                            self.update_display(ScreenData::DailyCost(self.paramaters.daily_cost))
+                                .await;
+                        };
+                    }
+                    CostMessage::MonthlyCostUpdate(decimal) => {
+                        self.paramaters.monthly_cost = decimal;
+                        if let ScreenData::MonthlyCost(_) = self.get_current_screen() {
+                            self.update_display(ScreenData::MonthlyCost(
+                                self.paramaters.monthly_cost,
+                            ))
+                            .await;
+                        };
+                    }
+                    CostMessage::YearlyCostUpdate(decimal) => {
+                        self.paramaters.yearly_cost = decimal;
+                        if let ScreenData::YearlyCost(_) = self.get_current_screen() {
+                            self.update_display(ScreenData::YearlyCost(
+                                self.paramaters.yearly_cost,
+                            ))
+                            .await;
+                        };
+                    }
+                    _ => {}
+                },
+            }
         }
     }
 }

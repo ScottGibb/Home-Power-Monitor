@@ -44,7 +44,20 @@ pub enum ScreenMessage {
     Error(String),
 }
 
-impl<S: UIDisplay> ScreenAgent<S> {
+pub struct ScreenParamaters {
+    pub current_power: Power,
+    pub average_power: Power,
+    pub daily_cost: Decimal,
+    pub daily_energy: Energy,
+
+    pub monthly_cost: Decimal,
+    pub monthly_energy: Energy,
+
+    pub yearly_cost: Decimal,
+    pub yearly_energy: Energy,
+}
+
+impl ScreenParamaters {
     const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
     const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
     const DEFAULT_UPDATE_INTERVAL: Duration = Duration::from_hours(8);
