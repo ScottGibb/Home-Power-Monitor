@@ -45,7 +45,7 @@ use crate::{
         Addresses,
         calculators::average_agent::{self, AverageAgent},
         debug_agent::DebugAgent,
-        inputs::buttons::terminal_command_agent::TerminalCommandAgent,
+        inputs::buttons::terminal_command_agent::TerminalCommand,
     },
     configs::get_average_agent_config,
 };
@@ -158,7 +158,7 @@ pub async fn setup_database_agents(id: i64) {
 
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
-    let agent = TerminalCommandAgent {
+    let agent = TerminalCommand {
         keymap,
         receivers: vec![Addresses::Screen],
     };

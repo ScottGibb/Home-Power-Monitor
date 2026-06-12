@@ -12,12 +12,12 @@ use crate::{
 };
 
 pub type TerminalButtonConfig = HashMap<String, Button>;
-pub struct TerminalCommandAgent {
+pub struct TerminalCommand {
     pub keymap: TerminalButtonConfig,
     pub receivers: Vec<Addresses>,
 }
 
-impl TerminalCommandAgent {
+impl TerminalCommand {
     pub async fn button_task(self) -> ! {
         let stdin = io::stdin();
         let mut reader = BufReader::new(stdin).lines();

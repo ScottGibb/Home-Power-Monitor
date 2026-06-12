@@ -7,7 +7,7 @@ async fn main() {
         debug_agent::DebugAgent,
         inputs::{
             Button,
-            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandAgent},
+            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommand},
         },
     };
 
@@ -17,7 +17,7 @@ async fn main() {
     keymap.insert("a".to_string(), Button::NextScreen);
     keymap.insert("b".to_string(), Button::PreviousScreen);
 
-    let agent = TerminalCommandAgent {
+    let agent = TerminalCommand {
         keymap,
         receivers: vec![Addresses::DebugAgent],
     };
