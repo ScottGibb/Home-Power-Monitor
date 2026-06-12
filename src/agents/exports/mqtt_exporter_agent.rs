@@ -102,32 +102,32 @@ impl MQTTExporterAgent {
     }
 
     async fn publish_discovery(&self) -> Result<(), rumqttc::ClientError> {
-        let power_payload = HomeAssistantSensorDiscovery::new(
-            "Home Power Active Power",
-            "home_power_monitor",
-            STATE_TOPIC,
-            "W",
-            "power",
-            "measurement",
-            "home_power_monitor",
-            "Home Power Monitor",
-            "home_power_monitor",
-        )
+        let power_payload = HomeAssistantSensorDiscovery {
+            name: "Home Power Active Power".to_string(),
+            unique_id: "home_power_monitor".to_string(),
+            state_topic: STATE_TOPIC.to_string(),
+            unit_of_measurement: "W".to_string(),
+            device_class: "power".to_string(),
+            state_class: "measurement".to_string(),
+            device_identifier: "home_power_monitor".to_string(),
+            device_name: "Home Power Monitor".to_string(),
+            manufacturer: "home_power_monitor".to_string(),
+        }
         .to_json_string();
         self.publish(DISCOVERY_TOPIC, &power_payload, true).await?;
         info!(topic = DISCOVERY_TOPIC, "Published MQTT discovery message");
 
-        let energy_payload = HomeAssistantSensorDiscovery::new(
-            "Home Power Energy",
-            "home_power_monitor_energy",
-            ENERGY_STATE_TOPIC,
-            "kWh",
-            "energy",
-            "total_increasing",
-            "home_power_monitor",
-            "Home Power Monitor",
-            "home_power_monitor",
-        )
+        let energy_payload = HomeAssistantSensorDiscovery {
+            name: "Home Power Energy".to_string(),
+            unique_id: "home_power_monitor_energy".to_string(),
+            state_topic: ENERGY_STATE_TOPIC.to_string(),
+            unit_of_measurement: "kWh".to_string(),
+            device_class: "energy".to_string(),
+            state_class: "total_increasing".to_string(),
+            device_identifier: "home_power_monitor".to_string(),
+            device_name: "Home Power Monitor".to_string(),
+            manufacturer: "home_power_monitor".to_string(),
+        }
         .to_json_string();
         self.publish(ENERGY_DISCOVERY_TOPIC, &energy_payload, true)
             .await?;

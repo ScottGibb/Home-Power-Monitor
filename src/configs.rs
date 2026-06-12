@@ -1,3 +1,5 @@
+#![allow(clippy::vec_init_then_push)]
+
 mod calculators;
 pub use calculators::*;
 mod exports;

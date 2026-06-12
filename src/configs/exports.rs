@@ -22,7 +22,7 @@ use crate::agents::exports::csv_exporter_agent;
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent;
 #[cfg(feature = "database")]
-use crate::database::database;
+use crate::database::database_initialiser;
 #[cfg(all(
     any(feature = "mock-screen", feature = "ftdi-screen"),
     feature = "database"
@@ -51,8 +51,8 @@ pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
 }
 
 #[cfg(feature = "database")]
-pub fn get_database_config() -> database::Config {
-    database::Config {
+pub fn get_database_config() -> database_initialiser::Config {
+    database_initialiser::Config {
         ip_address: "127.0.0.1".to_string(),
         port: 5432,
         database_name: "db".to_string(),

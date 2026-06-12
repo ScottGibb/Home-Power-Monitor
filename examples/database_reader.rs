@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use chrono::{Datelike, Month, Utc};
 use home_power_monitor::database::{
-    database,
+    database_initialiser,
     database_reader::{self, DatabaseReader},
     types::YearMonth,
 };
@@ -10,9 +10,9 @@ use jsy_mk_194_rs::units::kilowatt_hour;
 
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::database::database::initialise_database;
+    use home_power_monitor::database::database_initialiser::initialise_database;
     use tracing::info;
-    let config = database::Config {
+    let config = database_initialiser::Config {
         ip_address: "127.0.0.1".to_string(),
         port: 5432,
         database_name: "db".to_string(),

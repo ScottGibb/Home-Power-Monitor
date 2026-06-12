@@ -23,7 +23,7 @@ use crate::configs::get_mqtt_exporter_config;
 use crate::{
     agents::exports::database_exporter::{self, DatabaseExporter},
     configs::get_database_config,
-    database::database::upsert_device,
+    database::database_initialiser::upsert_device,
 };
 #[cfg(feature = "ftdi-screen")]
 use crate::{
@@ -53,7 +53,7 @@ use crate::{
         get_accumalator_agent_config, get_cost_agent_config, get_power_meter_config,
         get_terminal_button_configs,
     },
-    database::database::initialise_database,
+    database::database_initialiser::initialise_database,
 };
 use crate::{
     agents::{

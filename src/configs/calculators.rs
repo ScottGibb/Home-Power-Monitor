@@ -1,3 +1,4 @@
+#![allow(clippy::vec_init_then_push)]
 use std::collections::HashMap;
 
 use jsy_mk_194_rs::units::{Energy, kilowatt_hour};
