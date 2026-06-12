@@ -6,46 +6,13 @@ pub mod agents;
 pub mod configs;
 pub mod database;
 
-#[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
-#[cfg(not(feature = "mock-power-meter"))]
-use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
-#[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-use crate::{
-    agents::inputs::database_reader_agent::DatabaseReaderAgent,
-    configs::get_database_reader_agent_config,
-};
-
-#[cfg(feature = "mock-power-meter")]
+use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
-
-#[cfg(feature = "mqtt")]
+use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
+use crate::agents::screen::ftdi_screen_agent::{Config, FtdiScreenAgent};
+use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
 use crate::configs::get_mqtt_exporter_config;
-#[cfg(feature = "database")]
-use crate::{
-    agents::exports::database_exporter::{self, DatabaseExporter},
-    configs::get_database_config,
-    database::database_initialiser::upsert_device,
-};
-#[cfg(feature = "ftdi-screen")]
-use crate::{
-    agents::screen::{
-        ftdi_screen_agent::{Config, FtdiScreenAgent, SCREEN_HEIGHT, SCREEN_WIDTH},
-        screens::sync_ftdi_screen::FtdiScreen,
-    },
-    database::database_reader::DatabaseReader,
-};
-
-#[cfg(feature = "csv")]
-use crate::{
-    agents::exports::csv_exporter_agent::CSVExporterAgent, configs::get_csv_exporter_config,
-};
-#[cfg(feature = "mock-screen")]
-use crate::{
-    agents::screen::{screen_agent::ScreenAgent, screens::mock_screen::MockScreen},
-    configs::get_screen_agent_config,
-};
-
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -58,6 +25,22 @@ use crate::{
     database::database_initialiser::initialise_database,
 };
 use crate::{
+    agents::exports::csv_exporter_agent::CSVExporterAgent, configs::get_csv_exporter_config,
+};
+use crate::{
+    agents::exports::database_exporter::{self, DatabaseExporter},
+    configs::get_database_config,
+    database::database_initialiser::upsert_device,
+};
+use crate::{
+    agents::inputs::database_reader_agent::DatabaseReaderAgent,
+    configs::get_database_reader_agent_config,
+};
+use crate::{
+    agents::screen::{screen_agent::ScreenAgent, screens::mock_screen::MockScreen},
+    configs::get_screen_agent_config,
+};
+use crate::{
     agents::{
         Addresses,
         calculators::average_agent::{self, AverageAgent},
@@ -67,13 +50,14 @@ use crate::{
     configs::get_average_agent_config,
 };
 
+use crate::agents::Payloads;
 use post_haste::init_postmaster;
-#[cfg(feature = "ftdi-screen")]
+use std::sync::Arc;
+use std::sync::mpsc::Sender;
+use std::time::Duration;
 use tokio::sync::mpsc;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
-
-use crate::agents::Payloads;
 
 init_postmaster!(Addresses, Payloads);
 
@@ -91,10 +75,6 @@ pub fn print_metadata() {
     info!(tag_description = %metadata::tag_describe(), "metadata");
     info!(last_author = %metadata::last_author(), "metadata");
 }
-
-#[cfg(feature = "database")]
-use std::sync::Arc;
-use std::sync::mpsc::Sender;
 
 pub async fn setup_agents() {
     let power_meter_config = get_power_meter_config();
@@ -132,11 +112,7 @@ pub async fn setup_math_agents() {
     postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config()).unwrap();
 }
 
-#[cfg(feature = "database")]
 pub async fn setup_database_agents(id: i64) {
-    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-    use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
-
     let client = Arc::new(initialise_database(get_database_config()).await.unwrap());
     upsert_device(&client, 1, "Main".to_string()).await.unwrap();
 
@@ -149,7 +125,6 @@ pub async fn setup_database_agents(id: i64) {
     )
     .unwrap();
 
-    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     postmaster::register_agent!(
         DatabaseReader,
         DatabaseReaderAgent,
@@ -157,25 +132,23 @@ pub async fn setup_database_agents(id: i64) {
     )
     .unwrap();
 
-    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     postmaster::send(
         Addresses::DatabaseReader,
         Addresses::Core,
         Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
             address: Addresses::Screen,
-            period: std::time::Duration::from_mins(30),
+            period: Duration::from_mins(30),
             reading: Topic::Monthly,
         }),
     )
     .await
     .unwrap();
-    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
     postmaster::send(
         Addresses::DatabaseReader,
         Addresses::Core,
         Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
             address: Addresses::Screen,
-            period: std::time::Duration::from_hours(8),
+            period: Duration::from_hours(8),
             reading: Topic::Yearly,
         }),
     )
@@ -183,7 +156,6 @@ pub async fn setup_database_agents(id: i64) {
     .unwrap();
 }
 
-#[cfg(feature = "terminal-buttons")]
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
     let agent = TerminalCommandAgent {
@@ -193,12 +165,10 @@ pub async fn setup_terminal_buttons() {
     tokio::spawn(agent.button_task());
 }
 
-#[cfg(feature = "gpio-buttons")]
 pub async fn setup_gpio_buttons() {
     unimplemented!("GPIO button support is not yet implemented");
 }
 
-#[cfg(feature = "ftdi-screen")]
 pub async fn setup_ftdi_screen_agent() {
     let (screen_tx, screen_rx) = mpsc::channel(100);
 

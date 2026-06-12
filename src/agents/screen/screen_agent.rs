@@ -20,7 +20,6 @@ use crate::{
             ui_display::{ScreenData, ScreenParamaters, UIDisplay},
         },
     },
-    database::database_reader::DatabaseReader,
     postmaster,
 };
 

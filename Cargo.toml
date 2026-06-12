@@ -7,44 +7,41 @@ edition = "2024"
 default = [
     "csv",
     "terminal-buttons",
-    # "mock-power-meter",
+    "mock-power-meter",
     # "mock-screen",
-    # "ftdi-screen",
+    "ftdi-screen",
     "database",
     "mqtt",
 ]
 # default = []
 
-terminal-buttons = []
-gpio-buttons = []
-database = [
-    "dep:tokio-postgres",
-    "dep:refinery",
-    "tokio-postgres/with-chrono-0_4",
-]
-csv = ["dep:csv-async"]
-mqtt = ["dep:rumqttc"]
-mock-screen = []
-screen = ["dep:liquid_crystal"]
-ftdi-screen = ["dep:ftdi", "dep:ftdi-embedded-hal", "dep:liquid_crystal"]
 
 mock-power-meter = []
+gpio-buttons = []
+terminal-buttons = []
+ftdi-screen = []
+database = []
+csv = []
+mqtt = []
+mock-screen = []
+screen = []
+
 
 [dependencies]
-tokio-postgres = { version = "0.7", optional = true }
-rumqttc = { version = "0.25", optional = true }
-liquid_crystal = { version = "0.2", features = ["async"], optional = true }
-csv-async = { version = "1", optional = true, features = ["tokio"] }
-ftdi = { version = "0.1", optional = true }
+tokio-postgres = { version = "0.7", features = ["with-chrono-0_4"] }
+rumqttc = { version = "0.25" }
+liquid_crystal = { version = "0.2", features = ["async"] }
+csv-async = { version = "1", features = ["tokio"] }
+ftdi = { version = "0.1" }
 ftdi-embedded-hal = { version = "0.24", features = [
     "libftd2xx",
     "libftd2xx-static",
-], optional = true }
+] }
 
 jsy-mk-194-rs = { version = "0.1", default-features = false, features = [
     "tokio-async",
 ] }
-refinery = { version = "0.9.1", features = ["tokio-postgres"], optional = true }
+refinery = { version = "0.9.1", features = ["tokio-postgres"] }
 
 tokio = "1"
 tokio-serial = "5"
