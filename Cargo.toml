@@ -12,6 +12,7 @@ default = [
     "ftdi-screen",
     "database",
     "mqtt",
+    "pi-buttons",
 ]
 # default = []
 
@@ -25,10 +26,12 @@ csv = []
 mqtt = []
 mock-screen = []
 screen = []
+pi-buttons = ["rpi-pal/hal"]
 
 
 [dependencies]
 tokio-postgres = { version = "0.7", features = ["with-chrono-0_4"] }
+rpi-pal = { version = "0.22", features = ["hal"], optional = true }
 rumqttc = { version = "0.25" }
 liquid_crystal = { version = "0.2", features = ["async"] }
 csv-async = { version = "1", features = ["tokio"] }
