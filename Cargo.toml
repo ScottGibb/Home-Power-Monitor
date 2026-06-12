@@ -41,7 +41,7 @@ ftdi-embedded-hal = { version = "0.24", features = [
 jsy-mk-194-rs = { version = "0.1", default-features = false, features = [
     "tokio-async",
 ] }
-refinery = { version = "0.9.1", features = ["tokio-postgres"] }
+refinery = { version = "0.9", features = ["tokio-postgres"] }
 
 tokio = "1"
 tokio-serial = "5"
@@ -50,10 +50,10 @@ post-haste = { git = "https://github.com/petekubiak/post-haste.git", version = "
 chrono = "0.4"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
-embedded-hal = "1.0.0"
-embedded-hal-async = "1.0.0"
-rust_decimal = "1.42.0"
-uom = "0.38.0"
+embedded-hal = "1"
+embedded-hal-async = "1"
+rust_decimal = "1.42"
+uom = "0.38"
 
 
 [build-dependencies]
