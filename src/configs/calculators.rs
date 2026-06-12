@@ -4,11 +4,12 @@ use std::collections::HashMap;
 use jsy_mk_194_rs::units::{Energy, kilowatt_hour};
 use rust_decimal::Decimal;
 
-#[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-use crate::agents::Addresses;
-use crate::agents::calculators::{
-    accumalator_agent, average_agent,
-    cost_agent::{self, CostSubscribers, SubscriptionTopic},
+use crate::agents::{
+    Addresses,
+    calculators::{
+        accumalator_agent, average_agent,
+        cost_agent::{self, CostSubscribers, SubscriptionTopic},
+    },
 };
 
 pub fn get_average_agent_config() -> average_agent::Config {
