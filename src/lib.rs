@@ -3,7 +3,7 @@
 
 commitment_issues::include_metadata!();
 pub mod agents;
-pub mod config;
+pub mod configs;
 pub mod database;
 
 #[cfg(feature = "mqtt")]
@@ -11,18 +11,18 @@ use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
 #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
 use crate::{
     agents::inputs::database_reader_agent::DatabaseReaderAgent,
-    config::get_database_reader_agent_config,
+    configs::get_database_reader_agent_config,
 };
 
 #[cfg(feature = "mock-power-meter")]
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 
 #[cfg(feature = "mqtt")]
-use crate::config::get_mqtt_exporter_config;
+use crate::configs::get_mqtt_exporter_config;
 #[cfg(feature = "database")]
 use crate::{
     agents::exports::database_exporter::{self, DatabaseExporter},
-    config::get_database_config,
+    configs::get_database_config,
     database::database::upsert_device,
 };
 #[cfg(feature = "ftdi-screen")]
@@ -36,12 +36,12 @@ use crate::{
 
 #[cfg(feature = "csv")]
 use crate::{
-    agents::exports::csv_exporter_agent::CSVExporterAgent, config::get_csv_exporter_config,
+    agents::exports::csv_exporter_agent::CSVExporterAgent, configs::get_csv_exporter_config,
 };
 #[cfg(feature = "mock-screen")]
 use crate::{
     agents::screen::{screen_agent::ScreenAgent, screens::mock_screen::MockScreen},
-    config::get_screen_agent_config,
+    configs::get_screen_agent_config,
 };
 
 use crate::{
@@ -49,7 +49,7 @@ use crate::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
         cost_agent::CostAgent,
     },
-    config::{
+    configs::{
         get_accumalator_agent_config, get_cost_agent_config, get_power_meter_config,
         get_terminal_button_configs,
     },
@@ -62,14 +62,8 @@ use crate::{
         debug_agent::DebugAgent,
         inputs::buttons::terminal_command_agent::TerminalCommandAgent,
     },
-    config::get_average_agent_config,
+    configs::get_average_agent_config,
 };
-
-// Not async thread safe
-// #[cfg(feature = "ftdi-screen")]
-// use ftdi::Device;
-// #[cfg(feature = "ftdi-screen")]
-// use ftdi_embedded_hal::OutputPin;
 
 use post_haste::init_postmaster;
 #[cfg(feature = "ftdi-screen")]
@@ -135,6 +129,7 @@ pub async fn setup_math_agents() {
     .unwrap();
     postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config()).unwrap();
 }
+
 #[cfg(feature = "database")]
 pub async fn setup_database_agents(id: i64) {
     #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
@@ -185,6 +180,7 @@ pub async fn setup_database_agents(id: i64) {
     .await
     .unwrap();
 }
+
 #[cfg(feature = "terminal-buttons")]
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
@@ -195,6 +191,7 @@ pub async fn setup_terminal_buttons() {
     tokio::spawn(agent.button_task());
 }
 
+#[cfg(feature = "gpio-buttons")]
 pub async fn setup_gpio_buttons() {
     unimplemented!("GPIO button support is not yet implemented");
 }
