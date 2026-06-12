@@ -8,6 +8,8 @@ pub mod database;
 
 #[cfg(feature = "mqtt")]
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
+#[cfg(not(feature = "mock-power-meter"))]
+use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
 use crate::{
     agents::inputs::database_reader_agent::DatabaseReaderAgent,

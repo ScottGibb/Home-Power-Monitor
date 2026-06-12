@@ -7,8 +7,8 @@ edition = "2024"
 default = [
     "csv",
     "terminal-buttons",
-    "mock-power-meter",
-    "mock-screen",
+    # "mock-power-meter",
+    # "mock-screen",
     # "ftdi-screen",
     "database",
     "mqtt",
