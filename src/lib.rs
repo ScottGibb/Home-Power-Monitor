@@ -13,10 +13,14 @@ use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic}
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiScreenAgent};
+#[cfg(feature = "pi-screen")]
+use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
 #[cfg(feature = "pi-buttons")]
 use crate::configs::get_gpio_button_configs;
 use crate::configs::get_mqtt_exporter_config;
+#[cfg(feature = "pi-screen")]
+use crate::configs::get_pi_screen_config;
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -65,7 +69,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 use std::vec;
 use tokio::sync::mpsc;
-use tracing::info;
+use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
 init_postmaster!(Addresses, Payloads);
@@ -104,17 +108,26 @@ pub async fn setup_agents() {
     )
     .unwrap();
     #[cfg(feature = "pi-screen")]
-    postmaster::register_agent!(
-        PiScreen,
-        ScreenAgent<LiquidCrystal<OutputPin>>,
-        get_pi_screen_config().await
-    )
-    .unwrap();
+    match get_pi_screen_config().await {
+        Ok(config) => {
+            postmaster::register_agent!(
+                PiScreen,
+                ScreenAgent<LiquidCrystalScreen<OutputPin>>,
+                config
+            )
+            .unwrap();
+            info!("Pi screen agent registered");
+        }
+        Err(e) => {
+            error!(error = ?e, "Pi screen setup failed, continuing without Pi screen agent");
+        }
+    }
 
     #[cfg(not(feature = "mock-power-meter"))]
     postmaster::register_agent!(PowerMeter, PowerMeterAgent, power_meter_config).unwrap();
     #[cfg(feature = "mock-power-meter")]
     postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, power_meter_config).unwrap();
+    info!("Finished setup_agents");
 }
 
 pub async fn setup_math_agents() {

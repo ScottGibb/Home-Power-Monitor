@@ -81,7 +81,7 @@ pub fn get_database_reader_agent_config(
         ],
     );
     #[cfg(feature = "pi-screen")]
-    ubscribers.insert(
+    subscribers.insert(
         Addresses::PiScreen,
         vec![
             database_reader_agent::SubscriberConfig {

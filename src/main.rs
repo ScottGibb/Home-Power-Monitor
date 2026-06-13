@@ -1,6 +1,7 @@
 #[cfg(feature = "ftdi-screen")]
 use home_power_monitor::setup_ftdi_screen_agent;
 use home_power_monitor::{init_tracing, print_metadata, setup_agents};
+use tracing::info;
 
 #[tokio::main]
 async fn main() {
