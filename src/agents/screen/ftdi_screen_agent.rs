@@ -20,8 +20,11 @@ use crate::{
             buttons::Button,
             database_reader_agent::{DatabaseReaderMessage, Topic},
         },
-        screen::ui_display::{
-            BacklightState, Error, ScreenData, ScreenMessage, ScreenParamaters, UIDisplay,
+        screen::{
+            screens::sync_ftdi_screen::FtdiMessage,
+            ui_display::{
+                BacklightState, Error, ScreenData, ScreenMessage, ScreenParamaters, UIDisplay,
+            },
         },
     },
     database::database_reader::DatabaseReader,
@@ -36,11 +39,12 @@ pub struct FtdiScreenAgent {
     _address: Addresses,
     paramaters: ScreenParamaters,
     current_screen: ScreenData,
-    screen_tx: Sender<ScreenData>,
+    screen_tx: Sender<FtdiMessage>,
+    backlight_state: BacklightState,
 }
 
 pub struct Config {
-    pub screen_tx: Sender<ScreenData>,
+    pub screen_tx: Sender<FtdiMessage>,
 }
 impl Agent for FtdiScreenAgent {
     type Address = crate::Addresses;
@@ -66,6 +70,7 @@ impl Agent for FtdiScreenAgent {
                 content: "".to_string(),
             }),
             screen_tx: config.screen_tx,
+            backlight_state: BacklightState::Off,
         }
     }
 
@@ -203,7 +208,8 @@ impl Agent for FtdiScreenAgent {
 
 impl UIDisplay for FtdiScreenAgent {
     async fn update_display(&mut self, screen_data: ScreenData) {
-        match self.screen_tx.send(screen_data.clone()).await {
+        let message = FtdiMessage::UpdateDisplay(screen_data.clone());
+        match self.screen_tx.send(message).await {
             Ok(()) => {
                 trace!("Sent screen update successfully");
             }
@@ -217,14 +223,32 @@ impl UIDisplay for FtdiScreenAgent {
     }
 
     fn toggle_backlight(&mut self) -> Result<(), Error> {
-        Err(Error::BacklightError)
+        match self.get_backlight_state() {
+            Ok(BacklightState::On) => self.set_backlight_state(BacklightState::Off),
+            Ok(BacklightState::Off) => self.set_backlight_state(BacklightState::On),
+            Err(e) => {
+                warn!("Failed to get backlight state: {:?}", e);
+                Err(Error::BacklightError)
+            }
+        }
     }
 
     fn get_backlight_state(&self) -> Result<BacklightState, Error> {
-        Err(Error::BacklightError)
+        Ok(self.backlight_state.clone())
     }
 
-    fn set_backlight_state(&mut self, _state: BacklightState) -> Result<(), Error> {
-        Err(Error::BacklightError)
+    fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), Error> {
+        let message = FtdiMessage::SetBacklightState(state.clone());
+        match self.screen_tx.try_send(message) {
+            Ok(()) => {
+                trace!("Sent backlight state update successfully");
+                self.backlight_state = state;
+                Ok(())
+            }
+            Err(err) => {
+                warn!("Failed to send backlight state update: {:?}", err);
+                Err(Error::BacklightError)
+            }
+        }
     }
 }

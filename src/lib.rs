@@ -15,7 +15,7 @@ use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiScreenAgent};
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
-use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
+use crate::agents::screen::screens::sync_ftdi_screen::{FtdiMessage, FtdiScreen};
 #[cfg(feature = "pi-buttons")]
 use crate::configs::get_gpio_button_configs;
 use crate::configs::get_mqtt_exporter_config;
@@ -240,14 +240,22 @@ pub async fn setup_gpio_buttons() -> GpioButtonHandler {
 }
 
 pub async fn setup_ftdi_screen_agent() {
-    let (screen_tx, screen_rx) = mpsc::channel(100);
+    let (screen_tx, screen_rx): (mpsc::Sender<FtdiMessage>, mpsc::Receiver<FtdiMessage>) =
+        mpsc::channel(100);
 
     tokio::task::spawn_blocking(move || {
         let mut screen_rx = screen_rx;
         tokio::runtime::Handle::current().block_on(async {
             let mut ftdi_screen = FtdiScreen::new().await;
-            while let Some(screen_buff) = screen_rx.recv().await {
-                ftdi_screen.update_display(screen_buff).await;
+            while let Some(message) = screen_rx.recv().await {
+                match message {
+                    FtdiMessage::UpdateDisplay(screen_data) => {
+                        ftdi_screen.update_display(screen_data).await;
+                    }
+                    FtdiMessage::SetBacklightState(state) => {
+                        ftdi_screen.set_backlight_state(state);
+                    }
+                }
             }
         });
     });
