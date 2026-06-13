@@ -1,16 +1,13 @@
 use std::time::Duration;
 
-use home_power_monitor::postmaster;
+use home_power_monitor::{agents::inputs::buttons::Button, postmaster};
 
 #[tokio::main]
 async fn main() {
     use home_power_monitor::agents::{
         Addresses,
         debug_agent::DebugAgent,
-        inputs::{
-            Button,
-            buttons::gpio_buttons::{Config, GpioButtonHandler},
-        },
+        inputs::buttons::gpio_buttons::{Config, GpioButtonHandler},
     };
 
     home_power_monitor::init_tracing();

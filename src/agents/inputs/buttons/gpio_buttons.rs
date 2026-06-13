@@ -1,5 +1,5 @@
 use crate::{
-    agents::{Addresses, Payloads, inputs::Button},
+    agents::{Addresses, Payloads, inputs::buttons::Button},
     postmaster,
 };
 use rpi_pal::gpio::{Error, Gpio, InputPin, Trigger};

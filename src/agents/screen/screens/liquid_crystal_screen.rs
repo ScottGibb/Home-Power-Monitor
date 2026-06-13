@@ -63,8 +63,8 @@ where
             backlight: config.backlight,
             backlight_state: BacklightState::Off,
         };
-        screen.set_backlight_state(BacklightState::On)?;
-        screen.initialize_display().await;
+        screen.set_backlight_state(BacklightState::Off)?;
+        screen.initialize_display().await?;
         // Show initialization message
         screen
             .update_display(ScreenData::Message(ScreenMessage::Custom {
@@ -126,7 +126,7 @@ impl<T> LiquidCrystalScreen<T>
 where
     T: OutputPin,
 {
-    async fn initialize_display(&mut self) {
+    async fn initialize_display(&mut self) -> Result<(), Error> {
         let layout: Layout<SCREEN_WIDTH, SCREEN_HEIGHT> = Layout {
             addrs: [0x80, 0xC0],
         };
@@ -134,6 +134,8 @@ where
         let mut delay = AsyncDelay;
         lcd.begin(&mut delay).await;
         lcd.update_config(&mut delay).await;
+        self.set_backlight_state(BacklightState::On)?;
+        Ok(())
     }
 
     async fn write_substring(

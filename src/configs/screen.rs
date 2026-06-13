@@ -1,5 +1,6 @@
 use ftdi::Device;
-use ftdi_embedded_hal::OutputPin;
+use ftdi_embedded_hal::OutputPin as FtdiOutputPin;
+
 #[cfg(feature = "pi-screen")]
 use rpi_pal::gpio::Error;
 #[cfg(feature = "pi-screen")]
@@ -35,11 +36,13 @@ pub async fn get_pi_screen_config()
         backlight: Gpio::new()?.get(8)?.into_output(),
     };
     Ok(screen_agent::Config {
-        screen: LiquidCrystalScreen::new(lcd_config).await,
+        screen: LiquidCrystalScreen::new(lcd_config)
+            .await
+            .expect("Failed to setup"),
     })
 }
 
-pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<OutputPin<Device>> {
+pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<Device>> {
     const BAUDRATE: u32 = 115200;
     const DEVICE_VID: u16 = 0x0403;
     const DEVICE_PID: u16 = 0x6014;

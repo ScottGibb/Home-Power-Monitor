@@ -8,12 +8,12 @@ default = [
     # "csv",
     "terminal-buttons",
     "mock-power-meter",
-    "mock-screen",
+    # "mock-screen",
     "ftdi-screen",
-    # "pi-screen",
+    "pi-screen",
     # "database",
-    # "mqtt",
-    # "pi-buttons",
+    "mqtt",
+    "pi-buttons",
 ]
 # default = []
 

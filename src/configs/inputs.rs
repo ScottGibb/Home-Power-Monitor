@@ -40,7 +40,13 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
         gpio_buttons::Config {
             button: Button::PreviousScreen,
             button_pin: 24,
-            subscribers,
+            subscribers: subscribers.clone(),
+            debounce: Duration::from_millis(50),
+        },
+        gpio_buttons::Config {
+            button: Button::ToggleBacklight,
+            button_pin: 25,
+            subscribers: subscribers.clone(),
             debounce: Duration::from_millis(50),
         },
     ]
