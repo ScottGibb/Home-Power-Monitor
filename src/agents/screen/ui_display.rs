@@ -79,14 +79,14 @@ impl ScreenParamaters {
 
     pub async fn previous(&self, current_screen: ScreenData) -> ScreenData {
         let new_screen = match current_screen {
+            ScreenData::Instantaneous(_) => ScreenData::YearlyCost(self.yearly_cost),
             ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
-            ScreenData::Instantaneous(_) => ScreenData::Yearly(self.yearly_energy),
             ScreenData::DailyEnergy(_) => ScreenData::Average(self.average_power),
             ScreenData::DailyCost(_) => ScreenData::DailyEnergy(self.daily_energy),
             ScreenData::Monthly(_) => ScreenData::DailyCost(self.daily_cost),
             ScreenData::MonthlyCost(_) => ScreenData::Monthly(self.monthly_energy),
             ScreenData::Yearly(_) => ScreenData::MonthlyCost(self.monthly_cost),
-            ScreenData::YearlyCost(_) => ScreenData::Instantaneous(self.current_power),
+            ScreenData::YearlyCost(_) => ScreenData::Yearly(self.yearly_energy),
             _ => ScreenData::Instantaneous(self.current_power),
         };
 
