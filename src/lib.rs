@@ -92,74 +92,97 @@ pub fn print_metadata() {
 pub async fn setup_agents() {
     let power_meter_config = get_power_meter_config();
     let id = power_meter_config.id;
-    postmaster::register_agent!(DebugAgent, DebugAgent, ()).unwrap();
+    match postmaster::register_agent!(DebugAgent, DebugAgent, ()) {
+        Ok(_) => info!("Registered DebugAgent"),
+        Err(e) => error!(error = ?e, "Failed to register DebugAgent"),
+    }
     setup_math_agents().await;
     #[cfg(feature = "csv")]
-    postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config()).unwrap();
+    match postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config()) {
+        Ok(_) => info!("Registered CSVExporterAgent"),
+        Err(e) => error!(error = ?e, "Failed to register CSVExporterAgent"),
+    }
     #[cfg(feature = "mqtt")]
-    postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()).unwrap();
+    match postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()) {
+        Ok(_) => info!("Registered MQTTExporterAgent"),
+        Err(e) => error!(error = ?e, "Failed to register MQTTExporterAgent"),
+    }
     #[cfg(feature = "database")]
     setup_database_agents(id).await;
     #[cfg(feature = "mock-screen")]
-    postmaster::register_agent!(
+    match postmaster::register_agent!(
         MockScreen,
         ScreenAgent<MockScreen>,
         get_mock_screen_agent_config().await
-    )
-    .unwrap();
+    ) {
+        Ok(_) => info!("Registered MockScreen agent"),
+        Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
+    }
     #[cfg(feature = "pi-screen")]
-    match get_pi_screen_config().await {
-        Ok(config) => {
-            postmaster::register_agent!(
-                PiScreen,
-                ScreenAgent<LiquidCrystalScreen<OutputPin>>,
-                config
-            )
-            .unwrap();
-            info!("Pi screen agent registered");
-        }
-        Err(e) => {
-            error!(error = ?e, "Pi screen setup failed, continuing without Pi screen agent");
-        }
+    match postmaster::register_agent!(
+        PiScreen,
+        ScreenAgent<LiquidCrystalScreen<OutputPin>>,
+        get_pi_screen_config().await.unwrap()
+    ) {
+        Ok(_) => info!("Registered PiScreen agent"),
+        Err(e) => error!(error = ?e, "Failed to register PiScreen agent"),
     }
 
     #[cfg(not(feature = "mock-power-meter"))]
-    postmaster::register_agent!(PowerMeter, PowerMeterAgent, power_meter_config).unwrap();
+    match postmaster::register_agent!(PowerMeter, PowerMeterAgent, power_meter_config) {
+        Ok(_) => info!("Registered PowerMeterAgent"),
+        Err(e) => error!(error = ?e, "Failed to register PowerMeterAgent"),
+    }
     #[cfg(feature = "mock-power-meter")]
-    postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, power_meter_config).unwrap();
+    match postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, power_meter_config) {
+        Ok(_) => info!("Registered MockPowerMeterAgent"),
+        Err(e) => error!(error = ?e, "Failed to register MockPowerMeterAgent"),
+    }
     info!("Finished setup_agents");
 }
 
 pub async fn setup_math_agents() {
-    postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()).unwrap();
-    postmaster::register_agent!(
+    match postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()) {
+        Ok(_) => info!("Registered AverageAgent"),
+        Err(e) => error!(error = ?e, "Failed to register AverageAgent"),
+    }
+    match postmaster::register_agent!(
         Accumalator,
         AccumalatorAgent,
         get_accumalator_agent_config()
-    )
-    .unwrap();
-    postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config()).unwrap();
+    ) {
+        Ok(_) => info!("Registered AccumalatorAgent"),
+        Err(e) => error!(error = ?e, "Failed to register AccumalatorAgent"),
+    }
+    match postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config()) {
+        Ok(_) => info!("Registered CostAgent"),
+        Err(e) => error!(error = ?e, "Failed to register CostAgent"),
+    }
 }
 
 pub async fn setup_database_agents(id: i64) {
     let client = Arc::new(initialise_database(get_database_config()).await.unwrap());
     upsert_device(&client, 1, "Main".to_string()).await.unwrap();
 
-    postmaster::register_agent!(
+    match postmaster::register_agent!(
         Database,
         DatabaseExporter,
         database_exporter::Config {
             client: Arc::clone(&client)
         }
-    )
-    .unwrap();
+    ) {
+        Ok(_) => info!("Registered DatabaseExporter"),
+        Err(e) => error!(error = ?e, "Failed to register DatabaseExporter"),
+    }
 
-    postmaster::register_agent!(
+    match postmaster::register_agent!(
         DatabaseReader,
         DatabaseReaderAgent,
         get_database_reader_agent_config(id, Arc::clone(&client))
-    )
-    .unwrap();
+    ) {
+        Ok(_) => info!("Registered DatabaseReaderAgent"),
+        Err(e) => error!(error = ?e, "Failed to register DatabaseReaderAgent"),
+    }
     #[cfg(feature = "mock-screen")]
     setup_screen_refresh_rate(Addresses::MockScreen).await;
     #[cfg(feature = "ftdi-screen")]
@@ -224,5 +247,8 @@ pub async fn setup_ftdi_screen_agent() {
             }
         });
     });
-    postmaster::register_agent!(FtdiScreen, FtdiScreenAgent, Config { screen_tx }).unwrap();
+    match postmaster::register_agent!(FtdiScreen, FtdiScreenAgent, Config { screen_tx }) {
+        Ok(_) => info!("Registered FtdiScreenAgent"),
+        Err(e) => error!(error = ?e, "Failed to register FtdiScreenAgent"),
+    }
 }
