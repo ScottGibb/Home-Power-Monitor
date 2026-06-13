@@ -6,7 +6,7 @@ async fn main() {
         Addresses,
         inputs::{
             Button,
-            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommand},
+            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
         },
         screen::{
             screen_agent::{Config, ScreenAgent},
@@ -29,7 +29,7 @@ async fn main() {
     keymap.insert("a".to_string(), Button::NextScreen);
     keymap.insert("b".to_string(), Button::PreviousScreen);
 
-    let agent = TerminalCommand {
+    let agent = TerminalCommandHandler {
         keymap: keymap.into_iter().collect(),
         receivers: vec![Addresses::MockScreen],
     };

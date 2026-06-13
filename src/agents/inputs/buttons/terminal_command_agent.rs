@@ -12,12 +12,12 @@ use crate::{
 };
 
 pub type TerminalButtonConfig = HashMap<String, Button>;
-pub struct TerminalCommand {
+pub struct TerminalCommandHandler {
     pub keymap: TerminalButtonConfig,
     pub receivers: Vec<Addresses>,
 }
 
-impl TerminalCommand {
+impl TerminalCommandHandler {
     pub async fn button_task(self) -> ! {
         let stdin = io::stdin();
         let mut reader = BufReader::new(stdin).lines();
@@ -26,7 +26,7 @@ impl TerminalCommand {
             if let Ok(Some(line)) = reader.next_line().await
                 && let Some(button) = self.keymap.get(&line)
             {
-                trace!(key = %line, "ButtonAgent detected a button press");
+                trace!(key = %line, "TerminalCommandHandler detected a button press");
                 for receiver in &self.receivers {
                     match postmaster::send(
                         *receiver,
@@ -36,7 +36,9 @@ impl TerminalCommand {
                     .await
                     {
                         Ok(_) => (),
-                        Err(e) => error!(error = ?e, "ButtonAgent failed to send message"),
+                        Err(e) => {
+                            error!(error = ?e, "TerminalCommandHandler failed to send message")
+                        }
                     }
                 }
             }

@@ -53,7 +53,7 @@ use crate::{
         Addresses,
         calculators::average_agent::{self, AverageAgent},
         debug_agent::DebugAgent,
-        inputs::buttons::terminal_command_agent::TerminalCommand,
+        inputs::buttons::terminal_command_agent::TerminalCommandHandler,
     },
     configs::get_average_agent_config,
 };
@@ -224,14 +224,16 @@ pub async fn setup_terminal_buttons() {
     receivers.push(Addresses::FtdiScreen);
     #[cfg(feature = "pi-screen")]
     receivers.push(Addresses::PiScreen);
-    let agent = TerminalCommand { keymap, receivers };
+    let agent = TerminalCommandHandler { keymap, receivers };
     tokio::spawn(agent.button_task());
+    info!("Registered TerminalCommand Handler");
 }
 
 #[cfg(feature = "pi-buttons")]
 pub async fn setup_gpio_buttons() -> GpioButtonHandler {
     let configs = get_gpio_button_configs();
     let handler = GpioButtonHandler::new(configs);
+    info!("Registered GPIO button handler");
     handler
 }
 
