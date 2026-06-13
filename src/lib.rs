@@ -109,15 +109,7 @@ pub async fn setup_agents() {
     }
     #[cfg(feature = "database")]
     setup_database_agents(id).await;
-    #[cfg(feature = "mock-screen")]
-    match postmaster::register_agent!(
-        MockScreen,
-        ScreenAgent<MockScreen>,
-        get_mock_screen_agent_config().await
-    ) {
-        Ok(_) => info!("Registered MockScreen agent"),
-        Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
-    }
+
     #[cfg(feature = "pi-screen")]
     match postmaster::register_agent!(
         PiScreen,
@@ -137,6 +129,16 @@ pub async fn setup_agents() {
     match postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, power_meter_config) {
         Ok(_) => info!("Registered MockPowerMeterAgent"),
         Err(e) => error!(error = ?e, "Failed to register MockPowerMeterAgent"),
+    }
+
+    #[cfg(feature = "mock-screen")]
+    match postmaster::register_agent!(
+        MockScreen,
+        ScreenAgent<MockScreen>,
+        get_mock_screen_agent_config().await
+    ) {
+        Ok(_) => info!("Registered MockScreen agent"),
+        Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
     }
     info!("Finished setup_agents");
 }
