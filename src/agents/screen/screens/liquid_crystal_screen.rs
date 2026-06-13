@@ -4,6 +4,7 @@ use liquid_crystal::{
     Async, BusBits, Layout, LiquidCrystal, Parallel,
     SendType::{self, Text},
 };
+use tracing::trace;
 
 use crate::agents::screen::{
     screens::delays::AsyncDelay,
@@ -99,16 +100,30 @@ where
         // Add error handling for begin
         let mut delay = AsyncDelay;
         lcd.begin(&mut delay).await;
+        lcd.enable_cursor();
 
         for row in 0..SCREEN_HEIGHT {
+            let mut row_count = 0;
             for col in 0..SCREEN_WIDTH as usize {
                 let new_char = self.screen_buffer[row][col];
                 let old_char = self.prev_screen_buffer[row][col];
                 if new_char != old_char {
-                    // Move cursor and write only the changed character
-                    lcd.set_cursor(&mut delay, row, col as u8).await;
-                    lcd.write(&mut delay, SendType::Text(&new_char.to_string()))
-                        .await;
+                    row_count += 1;
+                } else {
+                    if row_count > 0 {
+                        let start_col = col - row_count;
+                        let text: String = self.screen_buffer[row][start_col..col].iter().collect();
+                        trace!(
+                            "Updating row {} from col {} to col {} with text: {}",
+                            row,
+                            start_col,
+                            col - 1,
+                            text
+                        );
+                        lcd.set_cursor(&mut delay, row, start_col as u8).await;
+                        lcd.write(&mut delay, Text(&text)).await;
+                        row_count = 0;
+                    }
                 }
             }
         }
