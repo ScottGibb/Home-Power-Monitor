@@ -19,26 +19,26 @@ pub fn get_terminal_button_configs() -> TerminalButtonConfig {
 #[cfg(feature = "pi-buttons")]
 pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
     use crate::agents::inputs::buttons::gpio_buttons;
-
+    let mut subscribers = vec![];
+    #[cfg(feature = "pi-screen")]
+    subscribers.push(Addresses::PiScreen);
+    #[cfg(feature = "ftdi-screen")]
+    subscribers.push(Addresses::FtdiScreen);
+    #[cfg(feature = "mock-screen")]
+    subscribers.push(Addresses::MockScreen);
     vec![
         gpio_buttons::Config {
             button: Button::NextScreen,
             button_pin: 23,
-            subscribers: vec![Addresses::PiScreen],
+            subscribers: subscribers.clone(),
             debounce: Duration::from_millis(50),
         },
         gpio_buttons::Config {
             button: Button::PreviousScreen,
             button_pin: 24,
-            subscribers: vec![Addresses::PiScreen],
+            subscribers,
             debounce: Duration::from_millis(50),
         },
-        // gpio_buttons::Config {
-        //     button: Button::PreviousScreen,
-        //     button_pin: 25,
-        //     subscribers: vec![Addresses::PiScreen],
-        //     debounce: Duration::from_millis(50),
-        // },
     ]
 }
 
@@ -61,7 +61,7 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     power_meter_agent::Config {
         serial_port: "/dev/tty.usbserial-0001".to_string(),
         baud_rate: Baudrate::default(),
-        period: std::time::Duration::from_secs(1),
+        period: std::time::Duration::from_secs(5),
         receivers,
         id: 1,
     }
