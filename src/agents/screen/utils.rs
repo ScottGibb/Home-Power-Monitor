@@ -41,6 +41,10 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
     screen_data: &ScreenData,
     char_array: &mut [[char; COLS]; ROWS],
 ) {
+    for row in char_array.iter_mut() {
+        row.fill(' ');
+    }
+
     let lines: Vec<String> = match screen_data {
         ScreenData::Average(avg_power) => {
             let avg_power = avg_power.get::<watt>();
@@ -79,7 +83,7 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
             vec![title, value]
         }
         ScreenData::DailyCost(cost) => {
-            let title = match center_string("Daily Cost (£)", COLS) {
+            let title = match center_string("Daily (£)", COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
@@ -101,6 +105,17 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
             };
             vec![title, value]
         }
+        ScreenData::MonthlyCost(cost) => {
+            let title = match center_string("Monthly (£)", COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            let value = match center_string(&format!("{:.2}", cost), COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            vec![title, value]
+        }
         ScreenData::Yearly(total_energy) => {
             let total_energy = total_energy.get::<kilowatt_hour>();
             let title = match center_string("Yearly (kWh)", COLS) {
@@ -108,6 +123,17 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
                 Err(err) => format!("Err: {}", err),
             };
             let value = match center_string(&format!("{:.3}", total_energy), COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            vec![title, value]
+        }
+        ScreenData::YearlyCost(cost) => {
+            let title = match center_string("Yearly (£)", COLS) {
+                Ok(s) => s,
+                Err(err) => format!("Err: {}", err),
+            };
+            let value = match center_string(&format!("{:.2}", cost), COLS) {
                 Ok(s) => s,
                 Err(err) => format!("Err: {}", err),
             };
@@ -127,28 +153,6 @@ pub fn update_screen_buffer<const ROWS: usize, const COLS: usize>(
                 Err(err) => format!("Err: {}", err),
             };
             vec![title, content]
-        }
-        ScreenData::MonthlyCost(cost) => {
-            let title = match center_string("Monthly Cost (£)", COLS) {
-                Ok(s) => s,
-                Err(err) => format!("Err: {}", err),
-            };
-            let value = match center_string(&format!("{:.2}", cost), COLS) {
-                Ok(s) => s,
-                Err(err) => format!("Err: {}", err),
-            };
-            vec![title, value]
-        }
-        ScreenData::YearlyCost(cost) => {
-            let title = match center_string("Yearly Cost (£)", COLS) {
-                Ok(s) => s,
-                Err(err) => format!("Err: {}", err),
-            };
-            let value = match center_string(&format!("{:.2}", cost), COLS) {
-                Ok(s) => s,
-                Err(err) => format!("Err: {}", err),
-            };
-            vec![title, value]
         }
     };
 

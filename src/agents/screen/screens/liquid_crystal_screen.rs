@@ -58,6 +58,8 @@ where
             screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
             prev_screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
         };
+
+        screen.initialize_display().await;
         // Show initialization message
         screen
             .update_display(ScreenData::Message(ScreenMessage::Custom {
@@ -92,15 +94,33 @@ impl<T> LiquidCrystalScreen<T>
 where
     T: OutputPin,
 {
+    async fn initialize_display(&mut self) {
+        let layout: Layout<SCREEN_WIDTH, SCREEN_HEIGHT> = Layout {
+            addrs: [0x80, 0xC0],
+        };
+        let mut lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout).asynch();
+        let mut delay = AsyncDelay;
+        lcd.begin(&mut delay).await;
+        lcd.enable_cursor();
+    }
+
+    async fn write_substring(
+        lcd: &mut LiquidCrystal<'_, Parallel<T, T, T, T, T, T, T>, 16, 2, Async>,
+        delay: &mut AsyncDelay,
+        row: usize,
+        start_col: usize,
+        text: &str,
+    ) {
+        lcd.set_cursor(delay, row, start_col as u8).await;
+        lcd.write(delay, Text(&text)).await;
+    }
+
     async fn write_to_screen_buffer(&mut self) {
         let layout: Layout<SCREEN_WIDTH, SCREEN_HEIGHT> = Layout {
             addrs: [0x80, 0xC0],
         };
         let mut lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout).asynch();
-        // Add error handling for begin
         let mut delay = AsyncDelay;
-        lcd.begin(&mut delay).await;
-        lcd.enable_cursor();
 
         for row in 0..SCREEN_HEIGHT {
             let mut row_count = 0;
@@ -113,18 +133,19 @@ where
                     if row_count > 0 {
                         let start_col = col - row_count;
                         let text: String = self.screen_buffer[row][start_col..col].iter().collect();
-                        trace!(
-                            "Updating row {} from col {} to col {} with text: {}",
-                            row,
-                            start_col,
-                            col - 1,
-                            text
-                        );
-                        lcd.set_cursor(&mut delay, row, start_col as u8).await;
-                        lcd.write(&mut delay, Text(&text)).await;
+                        Self::write_substring(&mut lcd, &mut delay, row, start_col, &text).await;
                         row_count = 0;
                     }
                 }
+            }
+            // Make sure to get final run if needed
+            if row_count > 0 {
+                let start_col = SCREEN_WIDTH as usize - row_count;
+                let text: String = self.screen_buffer[row][start_col..SCREEN_WIDTH as usize]
+                    .iter()
+                    .collect();
+
+                Self::write_substring(&mut lcd, &mut delay, row, start_col, &text).await;
             }
         }
     }

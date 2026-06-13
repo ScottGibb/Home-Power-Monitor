@@ -9,7 +9,7 @@ default = [
     "terminal-buttons",
     "mock-power-meter",
     # "mock-screen",
-    # "ftdi-screen",
+    "ftdi-screen",
     "pi-screen",
     # "database",
     # "mqtt",
