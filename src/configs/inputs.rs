@@ -52,7 +52,7 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
         #[cfg(feature = "pir")]
         gpio_buttons::Config {
             button: Button::TurnOnBacklight,
-            button_pin: 8,
+            button_pin: 7,
             subscribers: vec![Addresses::PiScreen],
             debounce: Duration::from_millis(50),
         },
