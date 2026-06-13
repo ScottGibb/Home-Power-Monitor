@@ -10,7 +10,7 @@ default = [
     "mock-power-meter",
     "mock-screen",
     "ftdi-screen",
-    # "pi-screen",
+    "pi-screen",
     # "database",
     "mqtt",
     "pi-buttons",

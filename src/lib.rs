@@ -55,7 +55,11 @@ use crate::{
 };
 
 use crate::agents::Payloads;
+#[cfg(feature = "pi-screen")]
+use liquid_crystal::LiquidCrystal;
 use post_haste::init_postmaster;
+#[cfg(feature = "pi-screen")]
+use rpi_pal::gpio::OutputPin;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
@@ -97,6 +101,13 @@ pub async fn setup_agents() {
         MockScreen,
         ScreenAgent<MockScreen>,
         get_mock_screen_agent_config().await
+    )
+    .unwrap();
+    #[cfg(feature = "pi-screen")]
+    postmaster::register_agent!(
+        PiScreen,
+        ScreenAgent<LiquidCrystal<OutputPin>>,
+        get_pi_screen_config().await
     )
     .unwrap();
 
