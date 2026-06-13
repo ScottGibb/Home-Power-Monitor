@@ -54,7 +54,7 @@ impl Agent for MQTTExporterAgent {
 
         match agent.publish_discovery().await {
             Ok(_) => {
-                info!("Published Home Assistant MQTT discovery config");
+                trace!("Published Home Assistant MQTT discovery config");
             }
             Err(err) => {
                 error!(error = ?err, "Failed to publish Home Assistant MQTT discovery");
@@ -115,7 +115,7 @@ impl MQTTExporterAgent {
         }
         .to_json_string();
         self.publish(DISCOVERY_TOPIC, &power_payload, true).await?;
-        info!(topic = DISCOVERY_TOPIC, "Published MQTT discovery message");
+        trace!(topic = DISCOVERY_TOPIC, "Published MQTT discovery message");
 
         let energy_payload = HomeAssistantSensorDiscovery {
             name: "Home Power Energy".to_string(),
@@ -131,7 +131,7 @@ impl MQTTExporterAgent {
         .to_json_string();
         self.publish(ENERGY_DISCOVERY_TOPIC, &energy_payload, true)
             .await?;
-        info!(
+        trace!(
             topic = ENERGY_DISCOVERY_TOPIC,
             "Published MQTT energy discovery message"
         );
