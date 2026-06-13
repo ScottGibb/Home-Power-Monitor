@@ -2,6 +2,8 @@ use std::time::Duration;
 
 use jsy_mk_194_rs::types::Baudrate;
 
+#[cfg(feature = "pi-buttons")]
+use crate::agents::inputs::buttons::gpio_buttons;
 use crate::agents::{
     Addresses,
     inputs::{Button, buttons::terminal_command_agent::TerminalButtonConfig, power_meter_agent},
@@ -16,6 +18,8 @@ pub fn get_terminal_button_configs() -> TerminalButtonConfig {
 
 #[cfg(feature = "pi-buttons")]
 pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
+    use crate::agents::inputs::buttons::gpio_buttons;
+
     vec![
         gpio_buttons::Config {
             button: Button::NextScreen,

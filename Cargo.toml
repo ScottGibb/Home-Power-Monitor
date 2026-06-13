@@ -11,9 +11,9 @@ default = [
     "mock-screen",
     "ftdi-screen",
     # "pi-screen",
-    "database",
+    # "database",
     "mqtt",
-    # "pi-buttons",
+    "pi-buttons",
 ]
 # default = []
 
