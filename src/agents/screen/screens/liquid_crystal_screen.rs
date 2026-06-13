@@ -75,19 +75,7 @@ where
 {
     async fn update_display(&mut self, screen_data: ScreenData) {
         update_screen_buffer(&screen_data, &mut self.screen_buffer);
-        let mut changed = false;
-        for row in 0..SCREEN_HEIGHT {
-            for col in 0..SCREEN_WIDTH as usize {
-                if self.screen_buffer[row][col] != self.prev_screen_buffer[row][col] {
-                    changed = true;
-                    break;
-                }
-            }
-            if changed {
-                break;
-            }
-        }
-        if changed {
+        if self.screen_buffer != self.prev_screen_buffer {
             self.write_to_screen_buffer().await;
             self.prev_screen_buffer = self.screen_buffer;
         }
