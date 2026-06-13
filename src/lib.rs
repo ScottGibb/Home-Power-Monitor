@@ -12,15 +12,16 @@ use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
 use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
-use crate::agents::screen::ftdi_screen_agent::{Config, FtdiScreenAgent};
+use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAgent};
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
-use crate::agents::screen::screens::sync_ftdi_screen::{FtdiMessage, FtdiScreen};
+use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
+use crate::agents::screen::ui_display::UIDisplay;
 #[cfg(feature = "pi-buttons")]
 use crate::configs::get_gpio_button_configs;
-use crate::configs::get_mqtt_exporter_config;
 #[cfg(feature = "pi-screen")]
 use crate::configs::get_pi_screen_config;
+use crate::configs::{get_ftdi_screen_config, get_mqtt_exporter_config};
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -246,14 +247,14 @@ pub async fn setup_ftdi_screen_agent() {
     tokio::task::spawn_blocking(move || {
         let mut screen_rx = screen_rx;
         tokio::runtime::Handle::current().block_on(async {
-            let mut ftdi_screen = FtdiScreen::new().await;
+            let mut ftdi_screen = FtdiScreen::new(get_ftdi_screen_config()).await;
             while let Some(message) = screen_rx.recv().await {
                 match message {
                     FtdiMessage::UpdateDisplay(screen_data) => {
                         ftdi_screen.update_display(screen_data).await;
                     }
                     FtdiMessage::SetBacklightState(state) => {
-                        ftdi_screen.set_backlight_state(state);
+                        ftdi_screen.set_backlight_state(state).unwrap();
                     }
                 }
             }

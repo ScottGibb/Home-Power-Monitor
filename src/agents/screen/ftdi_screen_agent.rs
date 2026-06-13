@@ -20,11 +20,8 @@ use crate::{
             buttons::Button,
             database_reader_agent::{DatabaseReaderMessage, Topic},
         },
-        screen::{
-            screens::sync_ftdi_screen::FtdiMessage,
-            ui_display::{
-                BacklightState, Error, ScreenData, ScreenMessage, ScreenParamaters, UIDisplay,
-            },
+        screen::ui_display::{
+            BacklightState, Error, ScreenData, ScreenMessage, ScreenParamaters, UIDisplay,
         },
     },
     database::database_reader::DatabaseReader,
@@ -41,6 +38,12 @@ pub struct FtdiScreenAgent {
     current_screen: ScreenData,
     screen_tx: Sender<FtdiMessage>,
     backlight_state: BacklightState,
+}
+
+#[derive(Debug, Clone)]
+pub enum FtdiMessage {
+    UpdateDisplay(ScreenData),
+    SetBacklightState(BacklightState),
 }
 
 pub struct Config {

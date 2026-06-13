@@ -1,8 +1,11 @@
+use ftdi::Device;
+use ftdi_embedded_hal::OutputPin;
 #[cfg(feature = "pi-screen")]
 use rpi_pal::gpio::Error;
 #[cfg(feature = "pi-screen")]
 use rpi_pal::gpio::OutputPin;
 
+use crate::agents::screen::screens::liquid_crystal_screen::Config;
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::{self, screens::liquid_crystal_screen::LiquidCrystalScreen};
 use crate::agents::screen::{
@@ -34,4 +37,29 @@ pub async fn get_pi_screen_config()
     Ok(screen_agent::Config {
         screen: LiquidCrystalScreen::new(lcd_config).await,
     })
+}
+
+pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<OutputPin<Device>> {
+    const BAUDRATE: u32 = 115200;
+    const DEVICE_VID: u16 = 0x0403;
+    const DEVICE_PID: u16 = 0x6014;
+    let device = ftdi::find_by_vid_pid(DEVICE_VID, DEVICE_PID)
+        .interface(ftdi::Interface::A)
+        .open()
+        .unwrap();
+    let hal = match ftdi_embedded_hal::FtHal::init_freq(device, BAUDRATE) {
+        Ok(hal) => hal,
+        Err(e) => panic!("Failed to initialize FTDI HAL: {:?}", e),
+    };
+    let config = liquid_crystal_screen::Config {
+        rs: hal.c0().unwrap(),
+        en1: hal.c1().unwrap(),
+        en2: hal.c2().unwrap(),
+        d1: hal.ad1().unwrap(),
+        d2: hal.ad2().unwrap(),
+        d3: hal.ad3().unwrap(),
+        d4: hal.ad4().unwrap(),
+        backlight: hal.c3().unwrap(),
+    };
+    config
 }
