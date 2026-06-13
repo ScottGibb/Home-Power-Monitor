@@ -14,6 +14,7 @@ default = [
     # "database",
     "mqtt",
     "pi-buttons",
+    "pir",
 ]
 # default = []
 
@@ -29,6 +30,7 @@ mock-screen = []
 screen = []
 pi-buttons = ["rpi-pal/hal"]
 pi-screen = ["rpi-pal/hal"]
+pir = ["rpi-pal/hal", "pi-screen"]
 
 [dependencies]
 tokio-postgres = { version = "0.7", features = ["with-chrono-0_4"] }
