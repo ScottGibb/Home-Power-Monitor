@@ -143,14 +143,17 @@ impl ScreenParamaters {
             reading,
         };
 
-        if let Err(err) = postmaster::send(
-            Addresses::DatabaseReader,
-            Addresses::Core,
-            Payloads::DatabaseReader(message),
-        )
-        .await
-        {
-            tracing::warn!(error = ?err, "Failed to update screen database refresh rate");
-        }
+        // Fire-and-forget so button navigation doesn't stall while waiting for mailbox send.
+        tokio::spawn(async move {
+            if let Err(err) = postmaster::send(
+                Addresses::DatabaseReader,
+                Addresses::Core,
+                Payloads::DatabaseReader(message),
+            )
+            .await
+            {
+                tracing::warn!(error = ?err, "Failed to update screen database refresh rate");
+            }
+        });
     }
 }
