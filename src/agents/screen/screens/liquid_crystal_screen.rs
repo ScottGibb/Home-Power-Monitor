@@ -101,7 +101,7 @@ where
         let mut lcd = LiquidCrystal::new(&mut self.interface, BusBits::Bus4Bits, layout).asynch();
         let mut delay = AsyncDelay;
         lcd.begin(&mut delay).await;
-        lcd.enable_cursor();
+        lcd.update_config(&mut delay).await;
     }
 
     async fn write_substring(
