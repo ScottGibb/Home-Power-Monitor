@@ -1,13 +1,10 @@
-use home_power_monitor::postmaster;
+use home_power_monitor::{agents::inputs::buttons::Button, postmaster};
 
 #[tokio::main]
 async fn main() {
     use home_power_monitor::agents::{
         Addresses,
-        inputs::{
-            Button,
-            buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
-        },
+        inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
         screen::{
             screen_agent::{Config, ScreenAgent},
             screens::mock_screen::MockScreen,

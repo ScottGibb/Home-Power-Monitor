@@ -7,7 +7,7 @@ use tokio::io::{self, AsyncBufReadExt, BufReader};
 use tracing::{error, info, trace};
 
 use crate::{
-    agents::{Addresses, Payloads, inputs::Button},
+    agents::{Addresses, Payloads, inputs::buttons::Button},
     postmaster,
 };
 

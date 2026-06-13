@@ -11,13 +11,13 @@ use crate::{
         Payloads,
         calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
         inputs::{
-            Button,
+            buttons::Button,
             database_reader_agent::{DatabaseReaderMessage, Topic},
             power_meter_agent::PowerReading,
         },
         screen::{
             self,
-            ui_display::{ScreenData, ScreenParamaters, UIDisplay},
+            ui_display::{BacklightState, ScreenData, ScreenParamaters, UIDisplay},
         },
     },
     postmaster,
@@ -196,6 +196,33 @@ impl<S: UIDisplay> ScreenAgent<S> {
         let new_screen = match button {
             Button::NextScreen => self.screen_paramaters.next(current_screen).await,
             Button::PreviousScreen => self.screen_paramaters.previous(current_screen).await,
+            Button::ToggleBacklight => {
+                match self.screen.toggle_backlight() {
+                    Ok(_) => {}
+                    Err(err) => {
+                        warn!(error = ?err, "ScreenAgent failed to toggle backlight state");
+                    }
+                }
+                current_screen
+            }
+            Button::TurnOnBacklight => {
+                match self.screen.set_backlight_state(BacklightState::On) {
+                    Ok(_) => {}
+                    Err(err) => {
+                        warn!(error = ?err, "ScreenAgent failed to turn on backlight");
+                    }
+                }
+                current_screen
+            }
+            Button::TurnOffBacklight => {
+                match self.screen.set_backlight_state(BacklightState::Off) {
+                    Ok(_) => {}
+                    Err(err) => {
+                        warn!(error = ?err, "ScreenAgent failed to turn off backlight");
+                    }
+                }
+                current_screen
+            }
         };
         self.screen.update_display(new_screen).await;
     }

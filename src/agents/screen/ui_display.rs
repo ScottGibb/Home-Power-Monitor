@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use embedded_hal::digital::PinState;
 use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
 use rust_decimal::Decimal;
 
@@ -15,8 +16,16 @@ use crate::{
 pub trait UIDisplay {
     fn update_display(&mut self, screen_data: ScreenData) -> impl std::future::Future<Output = ()>;
     fn get_current_screen(&self) -> ScreenData;
+    fn toggle_backlight(&mut self) -> Result<(), Error>;
+    fn get_backlight_state(&self) -> Result<BacklightState, Error>;
+    fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), Error>;
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub enum Error {
+    DisplayError,
+    BacklightError,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum ScreenData {
     // The current running average of power being used
@@ -36,6 +45,12 @@ pub enum ScreenData {
     // The total cost for the year
     YearlyCost(Decimal),
     Message(ScreenMessage),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum BacklightState {
+    On,
+    Off,
 }
 
 #[derive(Debug, Clone, PartialEq)]

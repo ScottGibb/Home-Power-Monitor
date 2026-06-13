@@ -1,14 +1,14 @@
-use embedded_hal::digital::OutputPin;
+use embedded_hal::digital::{OutputPin, PinState};
 use embedded_hal_async::delay::DelayNs;
 use liquid_crystal::{
     Async, BusBits, Layout, LiquidCrystal, Parallel,
     SendType::{self, Text},
 };
-use tracing::trace;
+use tracing::{trace, warn};
 
 use crate::agents::screen::{
     screens::delays::AsyncDelay,
-    ui_display::{ScreenData, ScreenMessage, UIDisplay},
+    ui_display::{BacklightState, Error, ScreenData, ScreenMessage, UIDisplay},
     utils::update_screen_buffer,
 };
 
@@ -23,6 +23,8 @@ where
 {
     current_screen: ScreenData,
     interface: LcdInterface<T>,
+    backlight: T,
+    backlight_state: BacklightState,
     screen_buffer: [[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
     prev_screen_buffer: [[char; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
 }
@@ -37,13 +39,14 @@ pub struct Config<T: OutputPin> {
     pub d2: T,
     pub d3: T,
     pub d4: T,
+    pub backlight: T,
 }
 
 impl<T> LiquidCrystalScreen<T>
 where
     T: OutputPin,
 {
-    pub async fn new(config: Config<T>) -> Self {
+    pub async fn new(config: Config<T>) -> Result<Self, Error> {
         // Pin order: d1, d2, d3, d4, rs, en1, en2
         let interface = LcdInterface::new(
             config.d1, config.d2, config.d3, config.d4, config.rs, config.en1, config.en2,
@@ -57,8 +60,10 @@ where
             interface,
             screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
             prev_screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
+            backlight: config.backlight,
+            backlight_state: BacklightState::Off,
         };
-
+        screen.set_backlight_state(BacklightState::On)?;
         screen.initialize_display().await;
         // Show initialization message
         screen
@@ -68,7 +73,7 @@ where
             }))
             .await;
 
-        screen
+        Ok(screen)
     }
 }
 
@@ -87,6 +92,33 @@ where
 
     fn get_current_screen(&self) -> ScreenData {
         self.current_screen.clone()
+    }
+
+    fn toggle_backlight(&mut self) -> Result<(), Error> {
+        match self.backlight_state {
+            BacklightState::On => self.set_backlight_state(BacklightState::Off),
+            BacklightState::Off => self.set_backlight_state(BacklightState::On),
+        }
+    }
+
+    fn get_backlight_state(&self) -> Result<BacklightState, Error> {
+        Ok(self.backlight_state.clone())
+    }
+
+    fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), Error> {
+        match self.backlight.set_state(match state {
+            BacklightState::On => PinState::High,
+            BacklightState::Off => PinState::Low,
+        }) {
+            Ok(_) => {
+                self.backlight_state = state;
+                Ok(())
+            }
+            Err(_) => {
+                warn!("Failed to set backlight state");
+                Err(Error::BacklightError)
+            }
+        }
     }
 }
 

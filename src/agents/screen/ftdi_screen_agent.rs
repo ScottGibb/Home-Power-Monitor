@@ -17,10 +17,12 @@ use crate::{
         Addresses, Payloads,
         calculators::cost_agent::CostMessage,
         inputs::{
-            Button,
+            buttons::Button,
             database_reader_agent::{DatabaseReaderMessage, Topic},
         },
-        screen::ui_display::{ScreenData, ScreenMessage, ScreenParamaters, UIDisplay},
+        screen::ui_display::{
+            BacklightState, Error, ScreenData, ScreenMessage, ScreenParamaters, UIDisplay,
+        },
     },
     database::database_reader::DatabaseReader,
 };
@@ -76,6 +78,27 @@ impl Agent for FtdiScreenAgent {
                     let new_screen = match button {
                         Button::NextScreen => self.paramaters.next(current_screen).await,
                         Button::PreviousScreen => self.paramaters.previous(current_screen).await,
+                        Button::ToggleBacklight => {
+                            match self.toggle_backlight() {
+                                Ok(_) => {}
+                                Err(_) => warn!("Failed to toggle backlight state"),
+                            }
+                            current_screen
+                        }
+                        Button::TurnOnBacklight => {
+                            match self.set_backlight_state(BacklightState::On) {
+                                Ok(_) => {}
+                                Err(_) => warn!("Failed to turn on backlight"),
+                            }
+                            current_screen
+                        }
+                        Button::TurnOffBacklight => {
+                            match self.set_backlight_state(BacklightState::Off) {
+                                Ok(_) => {}
+                                Err(_) => warn!("Failed to turn off backlight"),
+                            }
+                            current_screen
+                        }
                     };
                     self.update_display(new_screen).await;
                 }
@@ -191,5 +214,17 @@ impl UIDisplay for FtdiScreenAgent {
 
     fn get_current_screen(&self) -> ScreenData {
         self.current_screen.clone()
+    }
+
+    fn toggle_backlight(&mut self) -> Result<(), Error> {
+        Err(Error::BacklightError)
+    }
+
+    fn get_backlight_state(&self) -> Result<BacklightState, Error> {
+        Err(Error::BacklightError)
+    }
+
+    fn set_backlight_state(&mut self, _state: BacklightState) -> Result<(), Error> {
+        Err(Error::BacklightError)
     }
 }

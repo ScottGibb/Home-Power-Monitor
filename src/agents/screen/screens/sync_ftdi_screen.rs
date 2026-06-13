@@ -31,10 +31,13 @@ impl FtdiScreen {
             d2: hal.ad2().unwrap(),
             d3: hal.ad3().unwrap(),
             d4: hal.ad4().unwrap(),
+            backlight: hal.c3().unwrap(),
         };
 
         Self {
-            screen: LiquidCrystalScreen::new(config).await,
+            screen: LiquidCrystalScreen::new(config)
+                .await
+                .expect("Failed to set up screen"),
         }
     }
 

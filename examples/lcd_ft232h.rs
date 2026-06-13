@@ -36,7 +36,6 @@ async fn main() {
         Ok(hal) => hal,
         Err(e) => panic!("Failed to initialize FTDI HAL: {:?}", e),
     };
-
     let mut interface = Parallel::new(
         hal.ad1().unwrap(),
         hal.ad2().unwrap(),

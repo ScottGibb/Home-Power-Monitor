@@ -6,7 +6,10 @@ use jsy_mk_194_rs::types::Baudrate;
 use crate::agents::inputs::buttons::gpio_buttons;
 use crate::agents::{
     Addresses,
-    inputs::{Button, buttons::terminal_command_agent::TerminalButtonConfig, power_meter_agent},
+    inputs::{
+        buttons::{Button, terminal_command_agent::TerminalButtonConfig},
+        power_meter_agent,
+    },
 };
 
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {

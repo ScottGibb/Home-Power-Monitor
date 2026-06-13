@@ -2,7 +2,7 @@ use jsy_mk_194_rs::units::{kilowatt, kilowatt_hour, watt};
 use tracing::info;
 
 use crate::agents::screen::{
-    ui_display::{ScreenData, ScreenMessage, UIDisplay},
+    ui_display::{BacklightState, Error, ScreenData, ScreenMessage, UIDisplay},
     utils::update_screen_buffer,
 };
 use std::io::{self, Write};
@@ -48,6 +48,18 @@ impl UIDisplay for MockScreen {
 
     fn get_current_screen(&self) -> ScreenData {
         self.current_screen.clone()
+    }
+
+    fn toggle_backlight(&mut self) -> Result<(), Error> {
+        Err(Error::BacklightError)
+    }
+
+    fn get_backlight_state(&self) -> Result<BacklightState, Error> {
+        Ok(BacklightState::On)
+    }
+
+    fn set_backlight_state(&mut self, _state: BacklightState) -> Result<(), Error> {
+        Err(Error::BacklightError)
     }
 }
 
