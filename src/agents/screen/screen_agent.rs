@@ -37,9 +37,9 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
     type Message = postmaster::Message;
     type Config = Config<S>;
 
-    async fn create(_address: Self::Address, config: Self::Config) -> Self {
+    async fn create(address: Self::Address, config: Self::Config) -> Self {
         Self {
-            _address,
+            _address: address,
             screen: config.screen,
             screen_paramaters: ScreenParamaters {
                 current_power: Power::default(),
@@ -50,6 +50,7 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                 monthly_energy: Energy::default(),
                 yearly_cost: Decimal::default(),
                 yearly_energy: Energy::default(),
+                screen_agent_address: address,
             },
         }
     }

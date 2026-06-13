@@ -57,6 +57,7 @@ impl Agent for FtdiScreenAgent {
                 monthly_energy: Energy::default(),
                 yearly_cost: Decimal::default(),
                 yearly_energy: Energy::default(),
+                screen_agent_address: address,
             },
             current_screen: ScreenData::Message(ScreenMessage::Custom {
                 title: "Initializing...".to_string(),

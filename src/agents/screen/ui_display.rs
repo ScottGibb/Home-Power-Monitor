@@ -55,6 +55,7 @@ pub struct ScreenParamaters {
 
     pub yearly_cost: Decimal,
     pub yearly_energy: Energy,
+    pub screen_agent_address: Addresses,
 }
 
 impl ScreenParamaters {
@@ -122,7 +123,7 @@ impl ScreenParamaters {
     }
     async fn update_screen_database_refresh_rate(&self, reading: Topic, period: Duration) {
         let message = DatabaseReaderMessage::Subscribe {
-            address: Addresses::Screen,
+            address: self.screen_agent_address,
             period,
             reading,
         };

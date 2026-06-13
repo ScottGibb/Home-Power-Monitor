@@ -1,15 +1,10 @@
 use std::time::Duration;
 
 use jsy_mk_194_rs::types::Baudrate;
-use rpi_pal::gpio::InputPin;
 
 use crate::agents::{
     Addresses,
-    inputs::{
-        Button,
-        buttons::{gpio_buttons, terminal_command_agent::TerminalButtonConfig},
-        power_meter_agent,
-    },
+    inputs::{Button, buttons::terminal_command_agent::TerminalButtonConfig, power_meter_agent},
 };
 
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {
@@ -19,24 +14,25 @@ pub fn get_terminal_button_configs() -> TerminalButtonConfig {
     key_map
 }
 
+#[cfg(feature = "pi-buttons")]
 pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
     vec![
         gpio_buttons::Config {
             button: Button::NextScreen,
             button_pin: 23,
-            subscribers: vec![Addresses::Screen],
+            subscribers: vec![Addresses::PiScreen],
             debounce: Duration::from_millis(50),
         },
         gpio_buttons::Config {
             button: Button::PreviousScreen,
             button_pin: 24,
-            subscribers: vec![Addresses::Screen],
+            subscribers: vec![Addresses::PiScreen],
             debounce: Duration::from_millis(50),
         },
         // gpio_buttons::Config {
         //     button: Button::PreviousScreen,
         //     button_pin: 25,
-        //     subscribers: vec![Addresses::Screen],
+        //     subscribers: vec![Addresses::PiScreen],
         //     debounce: Duration::from_millis(50),
         // },
     ]
@@ -51,9 +47,11 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     #[cfg(feature = "mqtt")]
     receivers.push(Addresses::MQTT);
     #[cfg(feature = "mock-screen")]
-    receivers.push(Addresses::Screen);
+    receivers.push(Addresses::MockScreen);
     #[cfg(feature = "ftdi-screen")]
-    receivers.push(Addresses::Screen);
+    receivers.push(Addresses::FtdiScreen);
+    #[cfg(feature = "pi-screen")]
+    receivers.push(Addresses::PiScreen);
     #[cfg(feature = "database")]
     receivers.push(Addresses::Database);
     power_meter_agent::Config {

@@ -1,6 +1,6 @@
 use crate::agents::screen::{screen_agent, screens::mock_screen::MockScreen};
 
-pub async fn get_screen_agent_config() -> screen_agent::Config<MockScreen> {
+pub async fn get_mock_screen_agent_config() -> screen_agent::Config<MockScreen> {
     use crate::agents::screen::{screen_agent, screens::mock_screen::MockScreen};
 
     let screen = MockScreen::new().await;

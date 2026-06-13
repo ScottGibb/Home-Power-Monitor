@@ -48,8 +48,41 @@ pub fn get_database_reader_agent_config(
     let db_reader_config = database_reader::Config { client, device_id };
     let database_reader = DatabaseReader::new(db_reader_config);
     let mut subscribers = HashMap::new();
+    #[cfg(feature = "ftdi-screen")]
     subscribers.insert(
-        Addresses::Screen,
+        Addresses::FtdiScreen,
+        vec![
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Monthly,
+                last_sent: Instant::now(),
+            },
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Yearly,
+                last_sent: Instant::now(),
+            },
+        ],
+    );
+    #[cfg(feature = "mock-screen")]
+    subscribers.insert(
+        Addresses::MockScreen,
+        vec![
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Monthly,
+                last_sent: Instant::now(),
+            },
+            database_reader_agent::SubscriberConfig {
+                period: Duration::from_secs(1),
+                reading: Topic::Yearly,
+                last_sent: Instant::now(),
+            },
+        ],
+    );
+    #[cfg(feature = "pi-screen")]
+    ubscribers.insert(
+        Addresses::PiScreen,
         vec![
             database_reader_agent::SubscriberConfig {
                 period: Duration::from_secs(1),

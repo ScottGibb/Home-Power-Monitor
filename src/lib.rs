@@ -7,13 +7,12 @@ pub mod configs;
 pub mod database;
 
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
-use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
 use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiScreenAgent};
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
-use crate::configs::{get_gpio_button_configs, get_mqtt_exporter_config};
+use crate::configs::get_mqtt_exporter_config;
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -39,7 +38,7 @@ use crate::{
 };
 use crate::{
     agents::screen::{screen_agent::ScreenAgent, screens::mock_screen::MockScreen},
-    configs::get_screen_agent_config,
+    configs::get_mock_screen_agent_config,
 };
 use crate::{
     agents::{
@@ -56,6 +55,7 @@ use post_haste::init_postmaster;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
+use std::vec;
 use tokio::sync::mpsc;
 use tracing::info;
 use tracing_subscriber::EnvFilter;
@@ -90,9 +90,9 @@ pub async fn setup_agents() {
     setup_database_agents(id).await;
     #[cfg(feature = "mock-screen")]
     postmaster::register_agent!(
-        Screen,
+        MockScreen,
         ScreenAgent<MockScreen>,
-        get_screen_agent_config().await
+        get_mock_screen_agent_config().await
     )
     .unwrap();
 
@@ -132,12 +132,20 @@ pub async fn setup_database_agents(id: i64) {
         get_database_reader_agent_config(id, Arc::clone(&client))
     )
     .unwrap();
+    #[cfg(feature = "mock-screen")]
+    setup_screen_refresh_rate(Addresses::MockScreen).await;
+    #[cfg(feature = "ftdi-screen")]
+    setup_screen_refresh_rate(Addresses::FtdiScreen).await;
+    #[cfg(feature = "pi-screen")]
+    setup_screen_refresh_rate(Addresses::PiScreen).await;
+}
 
+pub async fn setup_screen_refresh_rate(address: Addresses) {
     postmaster::send(
         Addresses::DatabaseReader,
         Addresses::Core,
         Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
-            address: Addresses::Screen,
+            address,
             period: Duration::from_mins(30),
             reading: Topic::Monthly,
         }),
@@ -148,7 +156,7 @@ pub async fn setup_database_agents(id: i64) {
         Addresses::DatabaseReader,
         Addresses::Core,
         Payloads::DatabaseReader(DatabaseReaderMessage::Subscribe {
-            address: Addresses::Screen,
+            address,
             period: Duration::from_hours(8),
             reading: Topic::Yearly,
         }),
@@ -156,16 +164,20 @@ pub async fn setup_database_agents(id: i64) {
     .await
     .unwrap();
 }
-
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
-    let agent = TerminalCommand {
-        keymap,
-        receivers: vec![Addresses::Screen],
-    };
+    let mut receivers = vec![];
+    #[cfg(feature = "mock-screen")]
+    receivers.push(Addresses::MockScreen);
+    #[cfg(feature = "ftdi-screen")]
+    receivers.push(Addresses::FtdiScreen);
+    #[cfg(feature = "pi-screen")]
+    receivers.push(Addresses::PiScreen);
+    let agent = TerminalCommand { keymap, receivers };
     tokio::spawn(agent.button_task());
 }
 
+#[cfg(feature = "pi-buttons")]
 pub async fn setup_gpio_buttons() -> GpioButtonHandler {
     let configs = get_gpio_button_configs();
     let handler = GpioButtonHandler::new(configs);
@@ -184,5 +196,5 @@ pub async fn setup_ftdi_screen_agent() {
             }
         });
     });
-    postmaster::register_agent!(Screen, FtdiScreenAgent, Config { screen_tx }).unwrap();
+    postmaster::register_agent!(FtdiScreen, FtdiScreenAgent, Config { screen_tx }).unwrap();
 }

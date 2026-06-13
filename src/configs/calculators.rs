@@ -14,8 +14,12 @@ use crate::agents::{
 
 pub fn get_average_agent_config() -> average_agent::Config {
     let mut receivers = Vec::new();
-    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-    receivers.push(Addresses::Screen);
+    #[cfg(feature = "mock-screen")]
+    receivers.push(Addresses::MockScreen);
+    #[cfg(feature = "ftdi-screen")]
+    receivers.push(Addresses::FtdiScreen);
+    #[cfg(feature = "pi-screen")]
+    receivers.push(Addresses::PiScreen);
     average_agent::Config {
         capacity: 60,
         receivers,
@@ -24,8 +28,12 @@ pub fn get_average_agent_config() -> average_agent::Config {
 pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let mut receivers = Vec::new();
     receivers.push(Addresses::CostAgent);
-    #[cfg(any(feature = "mock-screen", feature = "ftdi-screen"))]
-    receivers.push(Addresses::Screen);
+    #[cfg(feature = "mock-screen")]
+    receivers.push(Addresses::MockScreen);
+    #[cfg(feature = "ftdi-screen")]
+    receivers.push(Addresses::FtdiScreen);
+    #[cfg(feature = "pi-screen")]
+    receivers.push(Addresses::PiScreen);
     #[cfg(feature = "mqtt")]
     receivers.push(Addresses::MQTT);
     accumalator_agent::Config {
@@ -37,8 +45,29 @@ pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
 pub fn get_cost_agent_config() -> cost_agent::Config {
     let mut subscribers: CostSubscribers = HashMap::new();
 
+    #[cfg(feature = "mock-screen")]
     subscribers.insert(
-        Addresses::Screen,
+        Addresses::MockScreen,
+        vec![
+            SubscriptionTopic::AccumulatedCost,
+            SubscriptionTopic::DailyCost,
+            SubscriptionTopic::MonthlyCost,
+            SubscriptionTopic::YearlyCost,
+        ],
+    );
+    #[cfg(feature = "ftdi-screen")]
+    subscribers.insert(
+        Addresses::FtdiScreen,
+        vec![
+            SubscriptionTopic::AccumulatedCost,
+            SubscriptionTopic::DailyCost,
+            SubscriptionTopic::MonthlyCost,
+            SubscriptionTopic::YearlyCost,
+        ],
+    );
+    #[cfg(feature = "pi-screen")]
+    subscribers.insert(
+        Addresses::PiScreen,
         vec![
             SubscriptionTopic::AccumulatedCost,
             SubscriptionTopic::DailyCost,
