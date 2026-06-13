@@ -118,7 +118,7 @@ where
                 let old_char = self.prev_screen_buffer[row][col];
                 if new_char != old_char {
                     // Move cursor and write only the changed character
-                    lcd.set_cursor(&mut delay, col, row as u8).await;
+                    lcd.set_cursor(&mut delay, row, col as u8).await;
                     lcd.write(&mut delay, SendType::Text(&new_char.to_string()))
                         .await;
                 }
