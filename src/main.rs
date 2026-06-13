@@ -11,8 +11,8 @@ async fn main() {
     #[cfg(feature = "terminal-buttons")]
     home_power_monitor::setup_terminal_buttons().await;
 
-    #[cfg(feature = "gpio-buttons")]
-    home_power_monitor::setup_gpio_buttons().await;
+    #[cfg(feature = "pi-buttons")]
+    let _handler = home_power_monitor::setup_gpio_buttons().await;
     print_metadata();
 
     setup_agents().await;

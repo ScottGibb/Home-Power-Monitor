@@ -7,12 +7,13 @@ pub mod configs;
 pub mod database;
 
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
+use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
 use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiScreenAgent};
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
-use crate::configs::get_mqtt_exporter_config;
+use crate::configs::{get_gpio_button_configs, get_mqtt_exporter_config};
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -165,8 +166,10 @@ pub async fn setup_terminal_buttons() {
     tokio::spawn(agent.button_task());
 }
 
-pub async fn setup_gpio_buttons() {
-    unimplemented!("GPIO button support is not yet implemented");
+pub async fn setup_gpio_buttons() -> GpioButtonHandler {
+    let configs = get_gpio_button_configs();
+    let handler = GpioButtonHandler::new(configs);
+    handler
 }
 
 pub async fn setup_ftdi_screen_agent() {

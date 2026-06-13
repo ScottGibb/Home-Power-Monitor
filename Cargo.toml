@@ -5,13 +5,13 @@ edition = "2024"
 
 [features]
 default = [
-    "csv",
+    # "csv",
     "terminal-buttons",
     "mock-power-meter",
     # "mock-screen",
     "ftdi-screen",
-    "database",
-    "mqtt",
+    # "database",
+    # "mqtt",
     "pi-buttons",
 ]
 # default = []
@@ -95,3 +95,7 @@ required-features = ["mqtt"]
 [[example]]
 name = "terminal_button"
 required-features = ["terminal-buttons"]
+
+[[example]]
+name = "gpio_buttons"
+required-features = ["pi-buttons"]
