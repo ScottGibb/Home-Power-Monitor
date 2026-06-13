@@ -70,7 +70,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 use std::vec;
 use tokio::sync::mpsc;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 
 init_postmaster!(Addresses, Payloads);
@@ -241,11 +241,10 @@ pub async fn setup_gpio_buttons() -> GpioButtonHandler {
 }
 
 pub async fn setup_ftdi_screen_agent() {
-    let (screen_tx, screen_rx): (mpsc::Sender<FtdiMessage>, mpsc::Receiver<FtdiMessage>) =
+    let (screen_tx, mut screen_rx): (mpsc::Sender<FtdiMessage>, mpsc::Receiver<FtdiMessage>) =
         mpsc::channel(100);
 
     tokio::task::spawn_blocking(move || {
-        let mut screen_rx = screen_rx;
         tokio::runtime::Handle::current().block_on(async {
             let mut ftdi_screen = FtdiScreen::new(get_ftdi_screen_config()).await;
             while let Some(message) = screen_rx.recv().await {
@@ -254,7 +253,12 @@ pub async fn setup_ftdi_screen_agent() {
                         ftdi_screen.update_display(screen_data).await;
                     }
                     FtdiMessage::SetBacklightState(state) => {
-                        ftdi_screen.set_backlight_state(state).unwrap();
+                        match ftdi_screen.set_backlight_state(state) {
+                            Ok(_) => {}
+                            Err(e) => {
+                                warn!(error = ?e, "Failed to set backlight state");
+                            }
+                        }
                     }
                 }
             }
