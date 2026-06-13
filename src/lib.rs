@@ -243,11 +243,11 @@ pub async fn setup_ftdi_screen_agent() {
     let (screen_tx, screen_rx) = mpsc::channel(100);
 
     tokio::task::spawn_blocking(move || {
-        let mut ftdi_screen = FtdiScreen::new();
         let mut screen_rx = screen_rx;
         tokio::runtime::Handle::current().block_on(async {
+            let mut ftdi_screen = FtdiScreen::new().await;
             while let Some(screen_buff) = screen_rx.recv().await {
-                ftdi_screen.update_display(screen_buff);
+                ftdi_screen.update_display(screen_buff).await;
             }
         });
     });
