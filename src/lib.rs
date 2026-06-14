@@ -73,6 +73,8 @@ use tokio::sync::mpsc;
 use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
 
+const QUEUE_SIZE: usize = 15;
+
 pub fn init_tracing() {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     let _ = tracing_subscriber::fmt().with_env_filter(filter).try_init();
@@ -91,18 +93,24 @@ pub fn print_metadata() {
 pub async fn setup_agents() {
     let power_meter_config = get_power_meter_config();
     let id = power_meter_config.id;
-    match postmaster::register_agent!(DebugAgent, DebugAgent, ()) {
+    match postmaster::register_agent!(DebugAgent, DebugAgent, (), QUEUE_SIZE) {
         Ok(_) => info!("Registered DebugAgent"),
         Err(e) => error!(error = ?e, "Failed to register DebugAgent"),
     }
     setup_math_agents().await;
     #[cfg(feature = "csv")]
-    match postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config()) {
+    match postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config(), QUEUE_SIZE)
+    {
         Ok(_) => info!("Registered CSVExporterAgent"),
         Err(e) => error!(error = ?e, "Failed to register CSVExporterAgent"),
     }
     #[cfg(feature = "mqtt")]
-    match postmaster::register_agent!(MQTT, MQTTExporterAgent, get_mqtt_exporter_config()) {
+    match postmaster::register_agent!(
+        MQTT,
+        MQTTExporterAgent,
+        get_mqtt_exporter_config(),
+        QUEUE_SIZE
+    ) {
         Ok(_) => info!("Registered MQTTExporterAgent"),
         Err(e) => error!(error = ?e, "Failed to register MQTTExporterAgent"),
     }
@@ -113,19 +121,25 @@ pub async fn setup_agents() {
     match postmaster::register_agent!(
         PiScreen,
         ScreenAgent<LiquidCrystalScreen<OutputPin>>,
-        get_pi_screen_config().await.unwrap()
+        get_pi_screen_config().await.unwrap(),
+        QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered PiScreen agent"),
         Err(e) => error!(error = ?e, "Failed to register PiScreen agent"),
     }
 
     #[cfg(not(feature = "mock-power-meter"))]
-    match postmaster::register_agent!(PowerMeter, PowerMeterAgent, power_meter_config) {
+    match postmaster::register_agent!(PowerMeter, PowerMeterAgent, power_meter_config, QUEUE_SIZE) {
         Ok(_) => info!("Registered PowerMeterAgent"),
         Err(e) => error!(error = ?e, "Failed to register PowerMeterAgent"),
     }
     #[cfg(feature = "mock-power-meter")]
-    match postmaster::register_agent!(PowerMeter, MockPowerMeterAgent, power_meter_config) {
+    match postmaster::register_agent!(
+        PowerMeter,
+        MockPowerMeterAgent,
+        power_meter_config,
+        QUEUE_SIZE
+    ) {
         Ok(_) => info!("Registered MockPowerMeterAgent"),
         Err(e) => error!(error = ?e, "Failed to register MockPowerMeterAgent"),
     }
@@ -134,7 +148,8 @@ pub async fn setup_agents() {
     match postmaster::register_agent!(
         MockScreen,
         ScreenAgent<MockScreen>,
-        get_mock_screen_agent_config().await
+        get_mock_screen_agent_config().await,
+        QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered MockScreen agent"),
         Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
@@ -143,19 +158,25 @@ pub async fn setup_agents() {
 }
 
 pub async fn setup_math_agents() {
-    match postmaster::register_agent!(AverageAgent, AverageAgent, get_average_agent_config()) {
+    match postmaster::register_agent!(
+        AverageAgent,
+        AverageAgent,
+        get_average_agent_config(),
+        QUEUE_SIZE
+    ) {
         Ok(_) => info!("Registered AverageAgent"),
         Err(e) => error!(error = ?e, "Failed to register AverageAgent"),
     }
     match postmaster::register_agent!(
         Accumalator,
         AccumalatorAgent,
-        get_accumalator_agent_config()
+        get_accumalator_agent_config(),
+        QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered AccumalatorAgent"),
         Err(e) => error!(error = ?e, "Failed to register AccumalatorAgent"),
     }
-    match postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config()) {
+    match postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config(), QUEUE_SIZE) {
         Ok(_) => info!("Registered CostAgent"),
         Err(e) => error!(error = ?e, "Failed to register CostAgent"),
     }
@@ -174,7 +195,8 @@ pub async fn setup_database_agents(id: i64) {
         DatabaseExporter,
         database_exporter::Config {
             client: Arc::clone(&client)
-        }
+        },
+        QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered DatabaseExporter"),
         Err(e) => error!(error = ?e, "Failed to register DatabaseExporter"),
@@ -183,7 +205,8 @@ pub async fn setup_database_agents(id: i64) {
     match postmaster::register_agent!(
         DatabaseReader,
         DatabaseReaderAgent,
-        get_database_reader_agent_config(id, Arc::clone(&client))
+        get_database_reader_agent_config(id, Arc::clone(&client)),
+        QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered DatabaseReaderAgent"),
         Err(e) => error!(error = ?e, "Failed to register DatabaseReaderAgent"),
@@ -266,7 +289,12 @@ pub async fn setup_ftdi_screen_agent() {
             }
         });
     });
-    match postmaster::register_agent!(FtdiScreen, FtdiScreenAgent, Config { screen_tx }) {
+    match postmaster::register_agent!(
+        FtdiScreen,
+        FtdiScreenAgent,
+        Config { screen_tx },
+        QUEUE_SIZE
+    ) {
         Ok(_) => info!("Registered FtdiScreenAgent"),
         Err(e) => error!(error = ?e, "Failed to register FtdiScreenAgent"),
     }
