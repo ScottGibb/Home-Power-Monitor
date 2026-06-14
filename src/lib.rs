@@ -162,7 +162,11 @@ pub async fn setup_math_agents() {
 }
 
 pub async fn setup_database_agents(id: i64) {
-    let client = Arc::new(initialise_database(get_database_config()).await.unwrap());
+    let client = Arc::new(
+        initialise_database(get_database_config())
+            .await
+            .expect("Failed to initialise database"),
+    );
     upsert_device(&client, 1, "Main".to_string()).await.unwrap();
 
     match postmaster::register_agent!(
