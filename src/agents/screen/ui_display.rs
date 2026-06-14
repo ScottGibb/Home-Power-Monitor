@@ -92,9 +92,6 @@ impl Default for ScreenParamaters {
 }
 
 impl ScreenParamaters {
-    const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
-    const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
-    const DEFAULT_UPDATE_INTERVAL: Duration = Duration::from_hours(8);
     pub async fn next(&self, current_screen: ScreenData) -> ScreenData {
         let new_screen = match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
@@ -131,28 +128,22 @@ impl ScreenParamaters {
     }
 
     async fn update_screen_refresh_rate(&self, screen: &ScreenData) {
+        const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
+        const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
+        const DEFAULT_UPDATE_INTERVAL: Duration = Duration::from_hours(8);
         match screen {
             ScreenData::Monthly(_) | ScreenData::MonthlyCost(_) => {
-                self.update_screen_database_refresh_rate(
-                    Topic::Monthly,
-                    Self::MONTHLY_UPDATE_INTERVAL,
-                )
-                .await;
+                self.update_screen_database_refresh_rate(Topic::Monthly, MONTHLY_UPDATE_INTERVAL)
+                    .await;
             }
             ScreenData::Yearly(_) | ScreenData::YearlyCost(_) => {
-                self.update_screen_database_refresh_rate(
-                    Topic::Yearly,
-                    Self::YEARLY_UPDATE_INTERVAL,
-                )
-                .await;
+                self.update_screen_database_refresh_rate(Topic::Yearly, YEARLY_UPDATE_INTERVAL)
+                    .await;
             }
             _ => {
                 // Put it back to default refresh rate for non-database screens to avoid unnecessary database load
-                self.update_screen_database_refresh_rate(
-                    Topic::Monthly,
-                    Self::DEFAULT_UPDATE_INTERVAL,
-                )
-                .await;
+                self.update_screen_database_refresh_rate(Topic::Monthly, DEFAULT_UPDATE_INTERVAL)
+                    .await;
             }
         }
     }
