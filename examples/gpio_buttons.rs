@@ -1,9 +1,10 @@
+use home_power_monitor::agents::inputs::buttons::Button;
+use home_power_monitor::agents::postmaster;
 use home_power_monitor::agents::{
     Addresses,
     debug_agent::DebugAgent,
     inputs::buttons::gpio_buttons::{Config, GpioButtonHandler},
 };
-use home_power_monitor::{agents::inputs::buttons::Button, postmaster};
 use std::time::Duration;
 
 #[tokio::main]
