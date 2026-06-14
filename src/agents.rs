@@ -3,17 +3,21 @@ pub mod debug_agent;
 pub mod exports;
 pub mod inputs;
 pub mod screen;
+pub mod watch_dog_agent;
 
 use jsy_mk_194_rs::units::{Energy, Power};
 use post_haste::init_postmaster;
 
-use crate::agents::{
-    calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
-    inputs::{
-        buttons::Button, database_reader_agent::DatabaseReaderMessage,
-        power_meter_agent::PowerReading,
+use crate::{
+    agents::{
+        calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
+        inputs::{
+            buttons::Button, database_reader_agent::DatabaseReaderMessage,
+            power_meter_agent::PowerReading,
+        },
+        screen::ui_display::ScreenMessage,
     },
-    screen::ui_display::ScreenMessage,
+    watch_dog_agent::TimerMessage,
 };
 
 #[derive(Debug, Clone, PartialEq)]
@@ -27,6 +31,7 @@ pub enum Payloads {
     AccumalatedEnergyUpdate(AccumulatedEnergyUpdate),
     DatabaseReader(DatabaseReaderMessage),
     CostUpdate(CostMessage),
+    WatchDogMessage(TimerMessage),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Hash, Eq)]
@@ -47,6 +52,7 @@ pub enum Addresses {
     Accumalator,
     CostAgent,
     DatabaseReader,
+    WatchDog,
 }
 
 init_postmaster!();

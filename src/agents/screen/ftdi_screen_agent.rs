@@ -204,6 +204,9 @@ impl Agent for FtdiScreenAgent {
                     }
                     _ => {}
                 },
+                _ => {
+                    warn!(payload = ?received_message.payload, "ScreenAgent received an unknown message");
+                }
             }
         }
     }

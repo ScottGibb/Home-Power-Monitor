@@ -81,9 +81,10 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                 }
                 Payloads::CostUpdate(message) => {
                     self.handle_cost_update(message).await;
-                } // _ => {
-                  //     warn!(payload = ?received_message.payload, "ScreenAgent received an unknown message");
-                  // }
+                }
+                _ => {
+                    warn!(payload = ?received_message.payload, "ScreenAgent received an unknown message");
+                }
             }
         }
     }
