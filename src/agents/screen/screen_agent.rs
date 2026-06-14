@@ -38,20 +38,12 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
     type Config = Config<S>;
 
     async fn create(address: Self::Address, config: Self::Config) -> Self {
+        let mut screen_paramaters = ScreenParamaters::default();
+        screen_paramaters.screen_agent_address = address.clone();
         Self {
             _address: address,
             screen: config.screen,
-            screen_paramaters: ScreenParamaters {
-                current_power: Power::default(),
-                average_power: Power::default(),
-                daily_cost: Decimal::default(),
-                daily_energy: Energy::default(),
-                monthly_cost: Decimal::default(),
-                monthly_energy: Energy::default(),
-                yearly_cost: Decimal::default(),
-                yearly_energy: Energy::default(),
-                screen_agent_address: address,
-            },
+            screen_paramaters,
         }
     }
 

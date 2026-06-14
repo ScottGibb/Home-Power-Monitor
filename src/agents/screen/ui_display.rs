@@ -2,7 +2,7 @@ use std::time::Duration;
 
 use embedded_hal::digital::PinState;
 use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
-use rust_decimal::Decimal;
+use rust_decimal::{Decimal, prelude::FromPrimitive};
 
 use crate::{
     agents::{
@@ -73,6 +73,24 @@ pub struct ScreenParamaters {
     pub screen_agent_address: Addresses,
 }
 
+impl Default for ScreenParamaters {
+    fn default() -> Self {
+        let default: f32 = -1.0;
+        let default_decimal: Decimal = Decimal::from_f32(default).unwrap();
+        Self {
+            current_power: Power::new::<watt>(default),
+            average_power: Power::new::<watt>(default),
+            daily_cost: default_decimal,
+            daily_energy: Energy::new::<kilowatt_hour>(default),
+            monthly_cost: default_decimal,
+            monthly_energy: Energy::new::<kilowatt_hour>(default),
+            yearly_cost: default_decimal,
+            yearly_energy: Energy::new::<kilowatt_hour>(default),
+            screen_agent_address: Addresses::MockScreen,
+        }
+    }
+}
+
 impl ScreenParamaters {
     const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
     const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
@@ -89,6 +107,7 @@ impl ScreenParamaters {
             ScreenData::YearlyCost(_) => ScreenData::Instantaneous(self.current_power),
             _ => ScreenData::Instantaneous(self.current_power),
         };
+        #[cfg(feature = "database")]
         self.update_screen_refresh_rate(&new_screen).await;
         new_screen
     }
@@ -106,6 +125,7 @@ impl ScreenParamaters {
             _ => ScreenData::Instantaneous(self.current_power),
         };
 
+        #[cfg(feature = "database")]
         self.update_screen_refresh_rate(&new_screen).await;
         new_screen
     }
