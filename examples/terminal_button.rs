@@ -1,4 +1,4 @@
-use home_power_monitor::{agents::inputs::buttons::Button, postmaster};
+use home_power_monitor::agents::{inputs::buttons::Button, postmaster};
 
 #[tokio::main]
 async fn main() {

@@ -54,7 +54,8 @@ pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<D
         Ok(hal) => hal,
         Err(e) => panic!("Failed to initialize FTDI HAL: {:?}", e),
     };
-    let config = liquid_crystal_screen::Config {
+    
+    liquid_crystal_screen::Config {
         rs: hal.c0().unwrap(),
         en1: hal.c1().unwrap(),
         en2: hal.c2().unwrap(),
@@ -63,6 +64,5 @@ pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<D
         d3: hal.ad3().unwrap(),
         d4: hal.ad4().unwrap(),
         backlight: hal.c3().unwrap(),
-    };
-    config
+    }
 }

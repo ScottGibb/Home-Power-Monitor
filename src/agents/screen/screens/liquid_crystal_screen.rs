@@ -146,7 +146,7 @@ where
         text: &str,
     ) {
         lcd.set_cursor(delay, row, start_col as u8).await;
-        lcd.write(delay, Text(&text)).await;
+        lcd.write(delay, Text(text)).await;
     }
 
     async fn write_to_screen_buffer(&mut self) {

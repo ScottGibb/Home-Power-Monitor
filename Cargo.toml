@@ -8,10 +8,10 @@ default = [
     "csv",
     "terminal-buttons",
     "mock-power-meter",
-    # "mock-screen",
-    # "ftdi-screen",
+    "mock-screen",
+    "ftdi-screen",
     # "pi-screen",
-    # "database",
+    "database",
     "mqtt",
     # "pi-buttons",
     # "pir",
@@ -46,13 +46,14 @@ ftdi-embedded-hal = { version = "0.24", features = [
 
 jsy-mk-194-rs = { version = "0.1", default-features = false, features = [
     "tokio-async",
+    "serde",
 ] }
 refinery = { version = "0.9", features = ["tokio-postgres"] }
 
 tokio = "1"
 tokio-serial = "5"
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
-post-haste = { git = "https://github.com/petekubiak/post-haste.git", version = "0.7" }
+post-haste = { git = "https://github.com/petekubiak/post-haste.git", version = "0.8.1" }
 chrono = "0.4"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
@@ -63,13 +64,14 @@ uom = "0.38"
 envy = "0.4"
 serde = "1"
 dotenvy = "0.15"
+serde_with = "3"
 
 
 [build-dependencies]
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
 
 [patch.crates-io]
-jsy-mk-194-rs = { git = "https://github.com/ScottGibb/JSY-MK-194-rs.git", rev = "323b9a7a62741497d219e81daab5302af0b0b83b" }
+jsy-mk-194-rs = { git = "https://github.com/ScottGibb/JSY-MK-194-rs.git", rev = "67b1833" }
 
 [dev-dependencies]
 rand = "0.10"

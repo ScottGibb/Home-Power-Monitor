@@ -3,6 +3,8 @@
 
 commitment_issues::include_metadata!();
 pub mod agents;
+pub use agents::*;
+
 pub mod configs;
 pub mod database;
 
@@ -59,7 +61,7 @@ use crate::{
     configs::get_average_agent_config,
 };
 
-use crate::agents::Payloads;
+use crate::agents::{Payloads, postmaster};
 #[cfg(feature = "pi-screen")]
 use liquid_crystal::LiquidCrystal;
 use post_haste::init_postmaster;
@@ -72,8 +74,6 @@ use std::vec;
 use tokio::sync::mpsc;
 use tracing::{error, info, warn};
 use tracing_subscriber::EnvFilter;
-
-init_postmaster!(Addresses, Payloads);
 
 pub fn init_tracing() {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));

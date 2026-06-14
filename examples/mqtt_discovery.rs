@@ -1,7 +1,6 @@
 use home_power_monitor::agents::calculators::accumalator_agent::{self, AccumalatorAgent};
-use home_power_monitor::postmaster;
-use jsy_mk_194_rs::units::kilowatt_hour;
 
+use home_power_monitor::agents::postmaster;
 use home_power_monitor::agents::{
     Addresses, Payloads, exports::mqtt_exporter_agent::MQTTExporterAgent,
 };
@@ -9,6 +8,7 @@ use home_power_monitor::agents::{
     exports::mqtt_exporter_agent::{self},
     inputs::power_meter_agent::PowerReading,
 };
+use jsy_mk_194_rs::units::kilowatt_hour;
 use jsy_mk_194_rs::{
     types::{ChannelStatistics, PowerDirection},
     units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, volt, watt, watt_hour},

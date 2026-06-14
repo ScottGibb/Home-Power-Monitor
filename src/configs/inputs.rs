@@ -75,11 +75,9 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     receivers.push(Addresses::PiScreen);
     #[cfg(feature = "database")]
     receivers.push(Addresses::Database);
-    power_meter_agent::Config {
-        serial_port: "/dev/tty.usbserial-0001".to_string(),
-        baud_rate: Baudrate::default(),
-        period: std::time::Duration::from_secs(1),
-        receivers,
-        id: 1,
-    }
+
+    let mut config = envy::from_env::<power_meter_agent::Config>()
+        .expect("Failed to parse power meter config from environment");
+    config.receivers = receivers;
+    config
 }

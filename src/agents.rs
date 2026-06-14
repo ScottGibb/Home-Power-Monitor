@@ -5,6 +5,7 @@ pub mod inputs;
 pub mod screen;
 
 use jsy_mk_194_rs::units::{Energy, Power};
+use post_haste::init_postmaster;
 
 use crate::agents::{
     calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
@@ -17,6 +18,7 @@ use crate::agents::{
 
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
+#[post_haste::payloads]
 pub enum Payloads {
     ButtonPressed(Button),
     PowerReading(PowerReading),
@@ -29,6 +31,7 @@ pub enum Payloads {
 
 #[derive(Debug, Clone, Copy, PartialEq, Hash, Eq)]
 #[non_exhaustive]
+#[post_haste::addresses]
 pub enum Addresses {
     Core,
     DebugAgent,
@@ -45,3 +48,5 @@ pub enum Addresses {
     CostAgent,
     DatabaseReader,
 }
+
+init_postmaster!();

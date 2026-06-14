@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use home_power_monitor::{
-    agents::inputs::power_meter_agent, database::database_initialiser, postmaster,
+    agents::{inputs::power_meter_agent, postmaster},
+    database::database_initialiser,
 };
 use jsy_mk_194_rs::types::Baudrate;
 

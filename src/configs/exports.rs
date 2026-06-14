@@ -19,21 +19,21 @@ use crate::{
 };
 
 pub fn get_csv_exporter_config() -> csv_exporter_agent::Config {
-    let csv_config = envy::from_env::<csv_exporter_agent::Config>()
-        .expect("Failed to parse CSV exporter config from environment");
-    csv_config
+    
+    envy::from_env::<csv_exporter_agent::Config>()
+        .expect("Failed to parse CSV exporter config from environment")
 }
 
 pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
-    let mqtt_config = envy::from_env::<mqtt_exporter_agent::Config>()
-        .expect("Failed to parse MQTT exporter config from environment");
-    mqtt_config
+    
+    envy::from_env::<mqtt_exporter_agent::Config>()
+        .expect("Failed to parse MQTT exporter config from environment")
 }
 
 pub fn get_database_config() -> database_initialiser::Config {
-    let db_config = envy::from_env::<database_initialiser::Config>()
-        .expect("Failed to parse database config from environment");
-    db_config
+    
+    envy::from_env::<database_initialiser::Config>()
+        .expect("Failed to parse database config from environment")
 }
 
 pub fn get_database_reader_agent_config(

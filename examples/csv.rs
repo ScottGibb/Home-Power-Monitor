@@ -1,4 +1,4 @@
-use home_power_monitor::postmaster;
+use home_power_monitor::agents::postmaster;
 
 #[tokio::main]
 async fn main() {

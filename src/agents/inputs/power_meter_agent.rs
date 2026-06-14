@@ -1,6 +1,8 @@
 use std::time::Duration;
 
 use post_haste::agent::{Agent, Inbox};
+use serde_with::DurationSeconds;
+use serde_with::serde_as;
 
 use crate::{
     agents::{Addresses, Payloads},
@@ -13,7 +15,6 @@ use jsy_mk_194_rs::types::Channel;
 use jsy_mk_194_rs::types::ChannelStatistics;
 use tokio_serial::{SerialPortBuilderExt, SerialStream};
 use tracing::{error, info, warn};
-
 pub struct PowerMeterAgent {
     address: Addresses,
     power_meter: JsyMk194g<SerialStream>,
@@ -22,11 +23,19 @@ pub struct PowerMeterAgent {
     period: Duration,
 }
 
+#[serde_as]
+#[derive(serde::Deserialize)]
 pub struct Config {
+    #[serde(rename = "power_meter_serial_port")]
     pub serial_port: String,
+    #[serde(rename = "power_meter_baud_rate")]
     pub baud_rate: Baudrate,
+    #[serde_as(as = "DurationSeconds<String>")]
+    #[serde(rename = "power_meter_period_seconds")]
     pub period: Duration,
+    #[serde(skip)]
     pub receivers: Vec<Addresses>,
+    #[serde(rename = "power_meter_id")]
     pub id: i64,
 }
 #[derive(Debug, Clone, PartialEq)]

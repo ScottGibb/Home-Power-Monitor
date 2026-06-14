@@ -1,4 +1,4 @@
-use home_power_monitor::{agents::inputs::buttons::Button, postmaster};
+use home_power_monitor::agents::{inputs::buttons::Button, postmaster};
 
 #[tokio::main]
 async fn main() {
@@ -10,10 +10,7 @@ async fn main() {
             screens::mock_screen::MockScreen,
         },
     };
-    use home_power_monitor::{
-        agents::{Payloads, inputs::power_meter_agent::PowerReading},
-        postmaster,
-    };
+    use home_power_monitor::agents::{Payloads, inputs::power_meter_agent::PowerReading};
     use jsy_mk_194_rs::{
         types::{ChannelStatistics, PowerDirection},
         units::{
