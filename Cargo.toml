@@ -9,12 +9,12 @@ default = [
     "terminal-buttons",
     "mock-power-meter",
     # "mock-screen",
-    "ftdi-screen",
-    "pi-screen",
+    # "ftdi-screen",
+    # "pi-screen",
     # "database",
-    "mqtt",
-    "pi-buttons",
-    "pir",
+    # "mqtt",
+    # "pi-buttons",
+    # "pir",
 ]
 # default = []
 
@@ -58,8 +58,11 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 embedded-hal = "1"
 embedded-hal-async = "1"
-rust_decimal = "1.42"
+rust_decimal = "1"
 uom = "0.38"
+envy = "0.4"
+serde = "1"
+dotenvy = "0.15"
 
 
 [build-dependencies]

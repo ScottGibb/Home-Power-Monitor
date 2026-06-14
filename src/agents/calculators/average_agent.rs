@@ -9,8 +9,11 @@ use crate::{
     postmaster,
 };
 
+#[derive(serde::Deserialize)]
 pub struct Config {
+    #[serde(rename = "average_calculator_capacity")]
     pub capacity: usize,
+    #[serde(skip)]
     pub receivers: Vec<Addresses>,
 }
 

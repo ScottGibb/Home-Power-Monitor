@@ -5,6 +5,7 @@ use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
 use post_haste::agent::Agent;
 use rumqttc::tokio_rustls::rustls::crypto::hash::Hash;
 use rust_decimal::{Decimal, prelude::FromPrimitive};
+use serde::Deserialize;
 use tracing::{info, warn};
 
 use crate::{
@@ -19,9 +20,13 @@ use crate::{
 
 pub type CostSubscribers = HashMap<Addresses, Vec<SubscriptionTopic>>;
 
+#[derive(Deserialize, Debug, Clone)]
 pub struct Config {
+    #[serde(rename = "electricity_tariff")]
     pub tarrif: Decimal,
+    #[serde(rename = "electricity_standing_charge")]
     pub standing_charge: Decimal,
+    #[serde(skip)]
     pub subscribers: CostSubscribers,
 }
 

@@ -20,10 +20,10 @@ pub fn get_average_agent_config() -> average_agent::Config {
     receivers.push(Addresses::FtdiScreen);
     #[cfg(feature = "pi-screen")]
     receivers.push(Addresses::PiScreen);
-    average_agent::Config {
-        capacity: 60,
-        receivers,
-    }
+    let mut average_agent_config = envy::from_env::<average_agent::Config>()
+        .expect("Failed to parse runtime average calculator capacity from environment");
+    average_agent_config.receivers = receivers;
+    average_agent_config
 }
 pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let mut receivers = Vec::new();
@@ -75,9 +75,10 @@ pub fn get_cost_agent_config() -> cost_agent::Config {
             SubscriptionTopic::YearlyCost,
         ],
     );
-    cost_agent::Config {
-        tarrif: Decimal::from_f32_retain(0.2586).unwrap(),
-        standing_charge: Decimal::from_f32_retain(0.4798).unwrap(),
-        subscribers,
-    }
+
+    let mut cost_agent_config = envy::from_env::<cost_agent::Config>()
+        .expect("Failed to parse runtime electricity costs from environment");
+
+    cost_agent_config.subscribers = subscribers;
+    cost_agent_config
 }

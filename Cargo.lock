@@ -449,6 +449,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "dotenvy"
+version = "0.15.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1aaf95b3e5c8f23aa320147307562d361db0ae0d51242340f558153b4eb2439b"
+
+[[package]]
 name = "dunce"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -572,6 +578,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2564b9f813c544241430e147d8bc454815ef9ac998878d30cc3055449f7fd4c0"
 dependencies = [
  "embedded-io",
+]
+
+[[package]]
+name = "envy"
+version = "0.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3f47e0157f2cb54f5ae1bd371b30a2ae4311e1c028f575cd4e81de7353215965"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -906,8 +921,10 @@ dependencies = [
  "chrono",
  "commitment-issues",
  "csv-async",
+ "dotenvy",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
+ "envy",
  "ftdi",
  "ftdi-embedded-hal",
  "jsy-mk-194-rs",
@@ -918,6 +935,7 @@ dependencies = [
  "rpi-pal",
  "rumqttc",
  "rust_decimal",
+ "serde",
  "tokio",
  "tokio-postgres",
  "tokio-serial",
