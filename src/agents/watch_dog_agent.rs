@@ -19,7 +19,7 @@ pub enum TimerMessage {
 }
 
 pub struct WatchDogAgent {
-    address: Addresses,
+    _address: Addresses,
     active_timers: HashMap<Addresses, JoinHandle<()>>,
 }
 
@@ -30,7 +30,7 @@ impl Agent for WatchDogAgent {
 
     async fn create(address: Self::Address, _config: Self::Config) -> Self {
         Self {
-            address,
+            _address: address,
             active_timers: HashMap::new(),
         }
     }

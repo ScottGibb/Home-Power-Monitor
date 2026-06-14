@@ -8,15 +8,13 @@ pub mod watch_dog_agent;
 use jsy_mk_194_rs::units::{Energy, Power};
 use post_haste::init_postmaster;
 
-use crate::{
-    agents::{
-        calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
-        inputs::{
-            buttons::Button, database_reader_agent::DatabaseReaderMessage,
-            power_meter_agent::PowerReading,
-        },
-        screen::ui_display::ScreenMessage,
+use crate::agents::{
+    calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
+    inputs::{
+        buttons::Button, database_reader_agent::DatabaseReaderMessage,
+        power_meter_agent::PowerReading,
     },
+    screen::ui_display::ScreenMessage,
     watch_dog_agent::TimerMessage,
 };
 

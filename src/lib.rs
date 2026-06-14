@@ -1,9 +1,7 @@
 #![allow(unused_imports)]
-#![feature(variant_count)]
 
 commitment_issues::include_metadata!();
 pub mod agents;
-pub use agents::*;
 
 pub mod configs;
 pub mod database;
