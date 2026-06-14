@@ -20,6 +20,17 @@ services:
       timeout: 5s
       retries: 5
 
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: home_power_monitor_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    networks:
+      - home_power_network
+      
   pgadmin:
     image: dpage/pgadmin4
     environment:

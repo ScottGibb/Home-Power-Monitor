@@ -31,13 +31,9 @@ pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
 }
 
 pub fn get_database_config() -> database_initialiser::Config {
-    database_initialiser::Config {
-        ip_address: "127.0.0.1".to_string(),
-        port: 5432,
-        database_name: "db".to_string(),
-        username: "admin".to_string(),
-        password: "admin".to_string(),
-    }
+    let db_config = envy::from_env::<database_initialiser::Config>()
+        .expect("Failed to parse database config from environment");
+    db_config
 }
 
 pub fn get_database_reader_agent_config(
