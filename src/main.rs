@@ -1,6 +1,6 @@
 #[cfg(feature = "ftdi-screen")]
 use home_power_monitor::setup_ftdi_screen_agent;
-use home_power_monitor::{init_tracing, print_metadata, setup_agents};
+use home_power_monitor::{agents::postmaster, init_tracing, print_metadata, setup_agents};
 use tracing::{info, warn};
 
 #[tokio::main]
@@ -35,4 +35,14 @@ async fn main() {
     setup_agents().await;
     info!("Home Power Monitor is running");
     tokio::signal::ctrl_c().await.unwrap();
+    let diagnostics = postmaster::get_diagnostics();
+    warn!(
+        "Diagnostics: Messages Sent: {:?}",
+        diagnostics.messages_sent
+    );
+    warn!(
+        "Diagnostics: Failed Messages: {:?}",
+        diagnostics.send_failures
+    );
+    info!("Home Power Monitor is shutting down");
 }
