@@ -21,8 +21,11 @@ pub struct MQTTExporterAgent {
     client: AsyncClient,
 }
 
+#[derive(serde::Deserialize)]
 pub struct Config {
+    #[serde(rename = "mqtt_server_address")]
     pub server_address: String,
+    #[serde(rename = "mqtt_server_port")]
     pub port: u16,
 }
 
