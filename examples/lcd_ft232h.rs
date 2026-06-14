@@ -14,14 +14,15 @@
 // - D7  -> FT232H D6
 // - A   -> 5V (backlight)
 // - K   -> GND
+
+use home_power_monitor::agents::screen::screens::delays::AsyncDelay;
+use liquid_crystal::Commands::{Clear, MoveLine2};
+use liquid_crystal::SendType::{Command, Text};
+use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
+use tracing::info;
+
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::agents::screen::screens::delays::AsyncDelay;
-    use liquid_crystal::Commands::{Clear, MoveLine2};
-    use liquid_crystal::SendType::{Command, Text};
-    use liquid_crystal::{BusBits, Layout, LiquidCrystal, Parallel};
-
-    use tracing::info;
     home_power_monitor::init_tracing();
     const BAUDRATE: u32 = 115200;
     const DEVICE_VID: u16 = 0x0403;

@@ -1,13 +1,12 @@
+use home_power_monitor::agents::{
+    Addresses,
+    debug_agent::DebugAgent,
+    inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
+};
 use home_power_monitor::agents::{inputs::buttons::Button, postmaster};
 
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::agents::{
-        Addresses,
-        debug_agent::DebugAgent,
-        inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
-    };
-
     home_power_monitor::init_tracing();
 
     let mut keymap = TerminalButtonConfig::new();

@@ -1,18 +1,17 @@
 use home_power_monitor::agents::postmaster;
+use home_power_monitor::agents::{
+    Addresses, Payloads,
+    exports::csv_exporter_agent::{self, CSVExporterAgent},
+    inputs::power_meter_agent::PowerReading,
+};
+use jsy_mk_194_rs::{
+    types::{ChannelStatistics, PowerDirection},
+    units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, volt, watt, watt_hour},
+};
+use tracing::info;
 
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::agents::{
-        Addresses, Payloads,
-        exports::csv_exporter_agent::{self, CSVExporterAgent},
-        inputs::power_meter_agent::PowerReading,
-    };
-    use jsy_mk_194_rs::{
-        types::{ChannelStatistics, PowerDirection},
-        units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, volt, watt, watt_hour},
-    };
-    use tracing::info;
-
     home_power_monitor::init_tracing();
 
     let config = csv_exporter_agent::Config {

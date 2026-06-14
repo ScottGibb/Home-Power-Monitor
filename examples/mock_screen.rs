@@ -1,22 +1,20 @@
+use home_power_monitor::agents::{
+    Addresses,
+    inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
+    screen::{
+        screen_agent::{Config, ScreenAgent},
+        screens::mock_screen::MockScreen,
+    },
+};
+use home_power_monitor::agents::{Payloads, inputs::power_meter_agent::PowerReading};
 use home_power_monitor::agents::{inputs::buttons::Button, postmaster};
+use jsy_mk_194_rs::{
+    types::{ChannelStatistics, PowerDirection},
+    units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, kilowatt_hour, volt, watt},
+};
 
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::agents::{
-        Addresses,
-        inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
-        screen::{
-            screen_agent::{Config, ScreenAgent},
-            screens::mock_screen::MockScreen,
-        },
-    };
-    use home_power_monitor::agents::{Payloads, inputs::power_meter_agent::PowerReading};
-    use jsy_mk_194_rs::{
-        types::{ChannelStatistics, PowerDirection},
-        units::{
-            ElectricCurrent, ElectricPotential, Energy, Power, ampere, kilowatt_hour, volt, watt,
-        },
-    };
     home_power_monitor::init_tracing();
 
     let mut keymap = TerminalButtonConfig::new();

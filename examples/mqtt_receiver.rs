@@ -1,9 +1,8 @@
+use rumqttc::{AsyncClient, MqttOptions};
+use tokio::task;
+use tracing::{error, info};
 #[tokio::main]
 async fn main() {
-    use rumqttc::{AsyncClient, MqttOptions};
-    use tokio::task;
-    use tracing::{error, info};
-
     let mut mqttoptions = MqttOptions::new("rust-test", "192.168.0.68", 1883);
     mqttoptions.set_keep_alive(std::time::Duration::from_secs(5));
 

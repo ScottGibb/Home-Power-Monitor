@@ -1,22 +1,22 @@
 use std::sync::Arc;
 
 use home_power_monitor::{
+    agents::{
+        Addresses,
+        exports::database_exporter::{self, DatabaseExporter},
+        inputs::mock_power_meter_agent::MockPowerMeterAgent,
+    },
+    database::database_initialiser::{initialise_database, upsert_device},
+};
+use home_power_monitor::{
     agents::{inputs::power_meter_agent, postmaster},
     database::database_initialiser,
 };
 use jsy_mk_194_rs::types::Baudrate;
+use tracing::info;
 
 #[tokio::main]
 async fn main() {
-    use home_power_monitor::{
-        agents::{
-            Addresses,
-            exports::database_exporter::{self, DatabaseExporter},
-            inputs::mock_power_meter_agent::MockPowerMeterAgent,
-        },
-        database::database_initialiser::{initialise_database, upsert_device},
-    };
-    use tracing::info;
     let config = database_initialiser::Config {
         ip_address: "127.0.0.1".to_string(),
         port: 5432,
