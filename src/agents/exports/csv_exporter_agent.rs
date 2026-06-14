@@ -16,7 +16,9 @@ pub struct CSVExporterAgent {
     writer: AsyncWriter<File>,
 }
 
+#[derive(serde::Deserialize)]
 pub struct Config {
+    #[serde(rename = "csv_export_file_path")]
     pub file_path: PathBuf,
 }
 

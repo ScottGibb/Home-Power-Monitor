@@ -19,9 +19,9 @@ use crate::{
 };
 
 pub fn get_csv_exporter_config() -> csv_exporter_agent::Config {
-    csv_exporter_agent::Config {
-        file_path: PathBuf::from("power_readings.csv"),
-    }
+    let csv_config = envy::from_env::<csv_exporter_agent::Config>()
+        .expect("Failed to parse CSV exporter config from environment");
+    csv_config
 }
 
 pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
