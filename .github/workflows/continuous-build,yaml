@@ -11,13 +11,15 @@ on:
 
 jobs:
   Rust:
-    name: Different Build Confgurations
+    name: Different Build Configurations
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
       - name: Build
         run: cargo build --workspace --all-targets
+      - name: Check
+        run: cargo check --all-features
 
   Docker:
     name: Build Check

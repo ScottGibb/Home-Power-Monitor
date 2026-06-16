@@ -1,0 +1,41 @@
+name: Continuous Feature Matrix Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-matrix:
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        features:
+          - "csv"
+          - "mqtt"
+          - "database"
+          - "mock-power-meter"
+          - "ftdi-screen"
+          - "mock-screen"
+          - "terminal-buttons"
+        #   - "pi-screen"
+        #   - "pi-buttons"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libssl-dev libusb-1.0-0-dev libftdi1-dev libssl-dev 
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build with features
+        run: |
+          cargo build --no-default-features --features "${{ matrix.features }}"

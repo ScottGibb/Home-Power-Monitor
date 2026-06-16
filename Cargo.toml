@@ -19,15 +19,17 @@ default = [
 # default = []
 
 
-mock-power-meter = []
-gpio-buttons = []
 terminal-buttons = []
 ftdi-screen = []
+
 database = []
 csv = []
 mqtt = []
+
 mock-screen = []
-screen = []
+mock-power-meter = []
+
+gpio-buttons = []
 pi-buttons = ["rpi-pal/hal"]
 pi-screen = ["rpi-pal/hal"]
 pir = ["rpi-pal/hal", "pi-screen"]

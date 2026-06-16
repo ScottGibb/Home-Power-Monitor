@@ -1,0 +1,73 @@
+# Docker Compose file for Home Power Monitor
+# This file is used as an example for setting up a production environment for the Home Power Monitor project.
+name: Home Power Monitor Production Environment
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: home_power_monitor_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - home_power_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: home_power_monitor_mqtt
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    networks:
+      - home_power_network
+
+  pgadmin:
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    networks:
+      - home_power_network
+
+  home_power_monitor:
+    container_name: home_power_monitor
+    build:
+      context: ./
+      dockerfile: Dockerfile
+      target: prod
+      args:
+        # Add any build features here if needed
+        FEATURES: "pi-buttons pi-screen mqtt database"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mqtt:
+        condition: service_started
+    stdin_open: true
+    tty: true
+    networks:
+      - home_power_network
+
+networks:
+  home_power_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
