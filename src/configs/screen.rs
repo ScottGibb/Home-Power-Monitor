@@ -6,17 +6,16 @@ use rpi_pal::gpio::Error;
 #[cfg(feature = "pi-screen")]
 use rpi_pal::gpio::OutputPin;
 
+#[cfg(feature = "mock-screen")]
+use crate::agents::Addresses;
+use crate::agents::screen::screen_agent;
+use crate::agents::screen::screen_watchdog;
 use crate::agents::screen::screens::liquid_crystal_screen::Config;
+use crate::agents::screen::screens::{liquid_crystal_screen, mock_screen::MockScreen};
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::{self, screens::liquid_crystal_screen::LiquidCrystalScreen};
-use crate::agents::screen::{
-    screen_agent,
-    screens::{liquid_crystal_screen, mock_screen::MockScreen},
-};
 
 pub async fn get_mock_screen_agent_config() -> screen_agent::Config<MockScreen> {
-    use crate::agents::screen::{screen_agent, screens::mock_screen::MockScreen};
-
     let screen = MockScreen::new().await;
     screen_agent::Config { screen }
 }
@@ -54,7 +53,7 @@ pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<D
         Ok(hal) => hal,
         Err(e) => panic!("Failed to initialize FTDI HAL: {:?}", e),
     };
-    
+
     liquid_crystal_screen::Config {
         rs: hal.c0().unwrap(),
         en1: hal.c1().unwrap(),
@@ -65,4 +64,19 @@ pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<D
         d4: hal.ad4().unwrap(),
         backlight: hal.c3().unwrap(),
     }
+}
+
+pub fn get_screen_watchdog_config() -> screen_watchdog::Config {
+    let screens = vec![
+        #[cfg(feature = "mock-screen")]
+        Addresses::MockScreen,
+        #[cfg(feature = "ftdi-screen")]
+        Addresses::FtdiScreen,
+        #[cfg(feature = "pi-screen")]
+        Addresses::PiScreen,
+    ];
+    let mut config = envy::from_env::<screen_watchdog::Config>()
+        .expect("Failed to parse screen watchdog config from environment");
+    config.screens = screens;
+    config
 }

@@ -17,14 +17,13 @@ use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAg
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
 use crate::agents::screen::ui_display::UIDisplay;
-use crate::agents::watch_dog_agent::WatchDogAgent;
 #[cfg(feature = "pi-buttons")]
 use crate::configs::get_gpio_button_configs;
 #[cfg(feature = "pi-screen")]
 use crate::configs::get_pi_screen_config;
-use crate::configs::{
-    get_backlight_timer_config, get_ftdi_screen_config, get_mqtt_exporter_config,
-};
+#[cfg(feature = "pir")]
+use crate::configs::get_screen_watchdog_config;
+use crate::configs::{get_ftdi_screen_config, get_mqtt_exporter_config};
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -158,7 +157,13 @@ pub async fn setup_agents() {
         Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
     }
     #[cfg(feature = "pir")]
-    postmaster::register_agent!(WatchDog, WatchDogAgent, (), QUEUE_SIZE).unwrap();
+    postmaster::register_agent!(
+        WatchDog,
+        WatchDogAgent,
+        get_screen_watchdog_config(),
+        QUEUE_SIZE
+    )
+    .unwrap();
 
     info!("Finished setup_agents");
 }
