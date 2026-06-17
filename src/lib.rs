@@ -6,7 +6,6 @@ pub mod agents;
 pub mod configs;
 pub mod database;
 
-use crate::agents::backlight_timer::BackLightTimerAgent;
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
 #[cfg(feature = "pi-buttons")]
 use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
@@ -158,9 +157,8 @@ pub async fn setup_agents() {
         Ok(_) => info!("Registered MockScreen agent"),
         Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
     }
-
     #[cfg(feature = "pir")]
-    setup_pir_agents().await;
+    postmaster::register_agent!(WatchDog, WatchDogAgent, (), QUEUE_SIZE).unwrap();
 
     info!("Finished setup_agents");
 }
@@ -306,17 +304,4 @@ pub async fn setup_ftdi_screen_agent() {
         Ok(_) => info!("Registered FtdiScreenAgent"),
         Err(e) => error!(error = ?e, "Failed to register FtdiScreenAgent"),
     }
-}
-
-pub async fn setup_pir_agents() {
-    let backlight_timer_config = get_backlight_timer_config();
-    postmaster::register_agent!(
-        BackLightTimer,
-        BackLightTimerAgent,
-        backlight_timer_config,
-        QUEUE_SIZE
-    )
-    .unwrap();
-
-    postmaster::register_agent!(WatchDog, WatchDogAgent, (), QUEUE_SIZE).unwrap();
 }

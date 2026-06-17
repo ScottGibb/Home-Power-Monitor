@@ -1,4 +1,3 @@
-pub mod backlight_timer;
 pub mod calculators;
 pub mod debug_agent;
 pub mod exports;
@@ -52,7 +51,6 @@ pub enum Addresses {
     CostAgent,
     DatabaseReader,
     WatchDog,
-    BackLightTimer,
 }
 
 init_postmaster!();
