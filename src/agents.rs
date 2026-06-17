@@ -48,7 +48,7 @@ pub enum Addresses {
     Accumalator,
     CostAgent,
     DatabaseReader,
-    WatchDog,
+    ScreenWatchDog,
 }
 
 init_postmaster!();

@@ -13,6 +13,8 @@ use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic}
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAgent};
+#[cfg(feature = "pir")]
+use crate::agents::screen::screen_watchdog::ScreenWatchDogAgent;
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
@@ -158,8 +160,8 @@ pub async fn setup_agents() {
     }
     #[cfg(feature = "pir")]
     postmaster::register_agent!(
-        WatchDog,
-        WatchDogAgent,
+        ScreenWatchDog,
+        ScreenWatchDogAgent,
         get_screen_watchdog_config(),
         QUEUE_SIZE
     )
@@ -263,6 +265,8 @@ pub async fn setup_terminal_buttons() {
     receivers.push(Addresses::FtdiScreen);
     #[cfg(feature = "pi-screen")]
     receivers.push(Addresses::PiScreen);
+    #[cfg(feature = "pir")]
+    receivers.push(Addresses::ScreenWatchDog);
     let agent = TerminalCommandHandler { keymap, receivers };
     tokio::spawn(agent.button_task());
     info!("Registered TerminalCommand Handler");

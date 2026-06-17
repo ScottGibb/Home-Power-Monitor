@@ -2,7 +2,7 @@ use post_haste::agent::{Agent, Inbox};
 use serde_with::{DurationSeconds, serde_as};
 use std::time::Duration;
 use tokio::task::JoinHandle;
-use tracing::{trace, warn};
+use tracing::{info, trace, warn};
 
 use crate::agents::{Addresses, Payloads, inputs::buttons::Button, postmaster};
 
@@ -12,7 +12,7 @@ pub enum TimerMessage {
 }
 
 pub struct ScreenWatchDogAgent {
-    _address: Addresses,
+    address: Addresses,
     active_timer: Option<JoinHandle<()>>,
     timeout: Duration,
     screens: Vec<Addresses>,
@@ -35,7 +35,7 @@ impl Agent for ScreenWatchDogAgent {
 
     async fn create(address: Self::Address, config: Self::Config) -> Self {
         Self {
-            _address: address,
+            address,
             active_timer: None,
             timeout: config.screen_timeout,
             screens: config.screens,
@@ -68,21 +68,23 @@ impl ScreenWatchDogAgent {
             old_handle.abort();
         }
 
+        info!("Starting new timer for {:?}", self.timeout);
+
         // 2. Clone fields outside the async block to satisfy the 'static lifetime constraint
         let timeout = self.timeout; // Duration implements Copy, no .clone() needed
         let screens = self.screens.clone();
-
+        let address = self.address.clone();
         // 3. Spawn the background task with full ownership of the cloned items
         let handle = tokio::spawn(async move {
             tokio::time::sleep(timeout).await;
-
+            trace!("Watchdog timer elapsed, broadcasting TurnOffBacklight to screens");
             // Timer has elapsed without being aborted, broadcast power-off
             for screen in &screens {
                 let target_address = *screen;
 
                 match postmaster::send(
                     target_address,
-                    Addresses::WatchDog,
+                    address,
                     Payloads::ButtonPressed(Button::TurnOffBacklight),
                 )
                 .await

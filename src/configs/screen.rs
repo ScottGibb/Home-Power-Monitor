@@ -6,7 +6,6 @@ use rpi_pal::gpio::Error;
 #[cfg(feature = "pi-screen")]
 use rpi_pal::gpio::OutputPin;
 
-#[cfg(feature = "mock-screen")]
 use crate::agents::Addresses;
 use crate::agents::screen::screen_agent;
 use crate::agents::screen::screen_watchdog;

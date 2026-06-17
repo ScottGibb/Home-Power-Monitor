@@ -30,6 +30,8 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
     subscribers.push(Addresses::FtdiScreen);
     #[cfg(feature = "mock-screen")]
     subscribers.push(Addresses::MockScreen);
+    #[cfg(feature = "pir")]
+    subscribers.push(Addresses::ScreenWatchDog);
     vec![
         gpio_buttons::Config {
             button: Button::NextScreen,
@@ -53,7 +55,7 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
         gpio_buttons::Config {
             button: Button::TurnOnBacklight,
             button_pin: 7,
-            subscribers: vec![Addresses::PiScreen],
+            subscribers: subscribers.clone(),
             debounce: Duration::from_millis(50),
         },
     ]
