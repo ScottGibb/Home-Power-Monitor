@@ -68,7 +68,24 @@ impl ScreenWatchDogAgent {
             old_handle.abort();
         }
 
-        info!("Starting new timer for {:?}", self.timeout);
+        trace!("Starting new timer for {:?}", self.timeout);
+        // Send out a message to turn the screens on
+        for screen in &self.screens {
+            let target_address = *screen;
+            match postmaster::send(
+                target_address,
+                self.address,
+                Payloads::ButtonPressed(Button::TurnOnBacklight),
+            )
+            .await
+            {
+                Ok(_) => (),
+                Err(e) => warn!(
+                    "Failed to send watchdog broadcast to {:?}: {:?}",
+                    target_address, e
+                ),
+            }
+        }
 
         // 2. Clone fields outside the async block to satisfy the 'static lifetime constraint
         let timeout = self.timeout; // Duration implements Copy, no .clone() needed
