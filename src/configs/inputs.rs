@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{collections::HashMap, time::Duration};
 
 use jsy_mk_194_rs::types::Baudrate;
 
@@ -13,11 +13,25 @@ use crate::agents::{
 };
 
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {
-    let mut key_map = TerminalButtonConfig::new();
-    key_map.insert("a".to_string(), Button::NextScreen);
-    key_map.insert("b".to_string(), Button::PreviousScreen);
-    key_map.insert("c".to_string(), Button::ToggleBacklight);
-    key_map
+    let mut keymap = HashMap::new();
+
+    // Map the env var strings directly to their variants
+    let env_mappings = [
+        ("NEXT_SCREEN_KEY", Button::NextScreen),
+        ("PREVIOUS_SCREEN_KEY", Button::PreviousScreen),
+        ("TOGGLE_BACKLIGHT_KEY", Button::ToggleBacklight),
+        ("TURN_ON_BACKLIGHT_KEY", Button::TurnOnBacklight),
+        ("TURN_OFF_BACKLIGHT_KEY", Button::TurnOffBacklight),
+    ];
+
+    for (env_var, variant) in env_mappings {
+        // If the environment variable exists, insert its value as the key
+        if let Ok(input_key) = std::env::var(env_var) {
+            keymap.insert(input_key, variant);
+        }
+    }
+
+    keymap
 }
 
 #[cfg(feature = "pi-buttons")]
