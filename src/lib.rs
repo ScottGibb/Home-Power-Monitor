@@ -6,6 +6,7 @@ pub mod agents;
 pub mod configs;
 pub mod database;
 
+use crate::agents::backlight_timer::BackLightTimerAgent;
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
 #[cfg(feature = "pi-buttons")]
 use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
@@ -17,6 +18,7 @@ use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAg
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
 use crate::agents::screen::ui_display::UIDisplay;
+use crate::agents::watch_dog_agent::WatchDogAgent;
 #[cfg(feature = "pi-buttons")]
 use crate::configs::get_gpio_button_configs;
 #[cfg(feature = "pi-screen")]
@@ -154,6 +156,10 @@ pub async fn setup_agents() {
         Ok(_) => info!("Registered MockScreen agent"),
         Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
     }
+
+    #[cfg(feature = "pir")]
+    self.setup_pir_agents().await;
+
     info!("Finished setup_agents");
 }
 
@@ -298,4 +304,17 @@ pub async fn setup_ftdi_screen_agent() {
         Ok(_) => info!("Registered FtdiScreenAgent"),
         Err(e) => error!(error = ?e, "Failed to register FtdiScreenAgent"),
     }
+}
+
+pub async fn setup_pir_agents() {
+    let backlight_timer_config = crate::configs::get_backlight_timer_config();
+    postmaster::register_agent!(
+        BackLightTimer,
+        BackLightTimerAgent,
+        backlight_timer_config,
+        QUEUE_SIZE
+    )
+    .unwrap();
+
+    postmaster::register_agent!(WatchDog, WatchDogAgent, (), QUEUE_SIZE).unwrap();
 }
