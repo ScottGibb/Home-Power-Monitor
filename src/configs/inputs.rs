@@ -36,7 +36,23 @@ pub fn get_terminal_button_configs() -> TerminalButtonConfig {
 
 #[cfg(feature = "pi-buttons")]
 pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
+    #[derive(Debug, serde::Deserialize)]
+    struct GpioButtonConfig {
+        #[serde(rename = "next_screen_button_pin")]
+        next_screen_button_pin: u8,
+        #[serde(rename = "previous_screen_button_pin")]
+        previous_screen_button_pin: u8,
+        #[serde(rename = "toggle_backlight_button_pin")]
+        toggle_backlight_button_pin: u8,
+        #[serde(rename = "pir_sensor_pin")]
+        pir_sensor_pin: Option<u8>,
+        #[serde(rename = "button_debounce_milliseconds")]
+        button_debounce_milliseconds: u64,
+    }
     use crate::agents::inputs::buttons::gpio_buttons;
+    let config: GpioButtonConfig =
+        envy::from_env().expect("Failed to parse GPIO button config from environment");
+
     let mut subscribers = vec![];
     #[cfg(feature = "pi-screen")]
     subscribers.push(Addresses::PiScreen);
@@ -49,28 +65,28 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
     vec![
         gpio_buttons::Config {
             button: Button::NextScreen,
-            button_pin: 23,
+            button_pin: config.next_screen_button_pin,
             subscribers: subscribers.clone(),
-            debounce: Duration::from_millis(50),
+            debounce: Duration::from_millis(config.button_debounce_milliseconds),
         },
         gpio_buttons::Config {
             button: Button::PreviousScreen,
-            button_pin: 24,
+            button_pin: config.previous_screen_button_pin,
             subscribers: subscribers.clone(),
-            debounce: Duration::from_millis(50),
+            debounce: Duration::from_millis(config.button_debounce_milliseconds),
         },
         gpio_buttons::Config {
             button: Button::ToggleBacklight,
-            button_pin: 25,
+            button_pin: config.toggle_backlight_button_pin,
             subscribers: subscribers.clone(),
-            debounce: Duration::from_millis(50),
+            debounce: Duration::from_millis(config.button_debounce_milliseconds),
         },
         #[cfg(feature = "pir")]
         gpio_buttons::Config {
             button: Button::TurnOnBacklight,
-            button_pin: 7,
+            button_pin: config.pir_sensor_pin.unwrap_or(0),
             subscribers: subscribers.clone(),
-            debounce: Duration::from_millis(50),
+            debounce: Duration::from_millis(config.button_debounce_milliseconds),
         },
     ]
 }
