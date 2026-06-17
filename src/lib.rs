@@ -23,7 +23,9 @@ use crate::agents::watch_dog_agent::WatchDogAgent;
 use crate::configs::get_gpio_button_configs;
 #[cfg(feature = "pi-screen")]
 use crate::configs::get_pi_screen_config;
-use crate::configs::{get_ftdi_screen_config, get_mqtt_exporter_config};
+use crate::configs::{
+    get_backlight_timer_config, get_ftdi_screen_config, get_mqtt_exporter_config,
+};
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -158,7 +160,7 @@ pub async fn setup_agents() {
     }
 
     #[cfg(feature = "pir")]
-    self.setup_pir_agents().await;
+    setup_pir_agents().await;
 
     info!("Finished setup_agents");
 }
@@ -307,7 +309,7 @@ pub async fn setup_ftdi_screen_agent() {
 }
 
 pub async fn setup_pir_agents() {
-    let backlight_timer_config = crate::configs::get_backlight_timer_config();
+    let backlight_timer_config = get_backlight_timer_config();
     postmaster::register_agent!(
         BackLightTimer,
         BackLightTimerAgent,

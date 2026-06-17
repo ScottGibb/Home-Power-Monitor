@@ -1,6 +1,9 @@
 use std::time::Duration;
 
 use post_haste::agent::{Agent, Inbox};
+use serde::Deserialize;
+use serde_with::DurationSeconds;
+use serde_with::serde_as;
 use tracing::{info, warn};
 
 use crate::{
@@ -19,8 +22,13 @@ pub struct BackLightTimerAgent {
     screen_timeout: Duration,
 }
 
+#[serde_as]
+#[derive(Deserialize, Debug, Clone)]
 pub struct Config {
+    #[serde(skip)]
     pub screen_addresses: Vec<Addresses>,
+    #[serde_as(as = "DurationSeconds<String>")]
+    #[serde(rename = "screen_timeout_seconds")]
     pub screen_timeout: Duration,
 }
 impl Agent for BackLightTimerAgent {
