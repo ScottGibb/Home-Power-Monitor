@@ -18,20 +18,42 @@ pub async fn get_mock_screen_agent_config() -> screen_agent::Config<MockScreen> 
     let screen = MockScreen::new().await;
     screen_agent::Config { screen }
 }
+
 #[cfg(feature = "pi-screen")]
 pub async fn get_pi_screen_config()
 -> Result<screen_agent::Config<LiquidCrystalScreen<OutputPin>>, Error> {
     use rpi_pal::gpio::Gpio;
+    #[derive(Debug, serde::Deserialize)]
+    struct GpioScreenConfig {
+        #[serde(rename = "screen_reset_pin")]
+        reset_pin: u8,
+        #[serde(rename = "screen_enable1_pin")]
+        enable1_pin: u8,
+        #[serde(rename = "screen_enable2_pin")]
+        enable2_pin: u8,
+        #[serde(rename = "screen_data1_pin")]
+        data1_pin: u8,
+        #[serde(rename = "screen_data2_pin")]
+        data2_pin: u8,
+        #[serde(rename = "screen_data3_pin")]
+        data3_pin: u8,
+        #[serde(rename = "screen_data4_pin")]
+        data4_pin: u8,
+        #[serde(rename = "screen_backlight_pin")]
+        backlight_pin: u8,
+    }
+    let config: GpioScreenConfig =
+        envy::from_env().expect("Failed to parse GPIO screen config from environment");
 
     let lcd_config = liquid_crystal_screen::Config {
-        rs: Gpio::new()?.get(2)?.into_output(),
-        en1: Gpio::new()?.get(3)?.into_output(),
-        en2: Gpio::new()?.get(4)?.into_output(),
-        d1: Gpio::new()?.get(17)?.into_output(),
-        d2: Gpio::new()?.get(27)?.into_output(),
-        d3: Gpio::new()?.get(22)?.into_output(),
-        d4: Gpio::new()?.get(10)?.into_output(),
-        backlight: Gpio::new()?.get(8)?.into_output(),
+        rs: Gpio::new()?.get(config.reset_pin)?.into_output(),
+        en1: Gpio::new()?.get(config.enable1_pin)?.into_output(),
+        en2: Gpio::new()?.get(config.enable2_pin)?.into_output(),
+        d1: Gpio::new()?.get(config.data1_pin)?.into_output(),
+        d2: Gpio::new()?.get(config.data2_pin)?.into_output(),
+        d3: Gpio::new()?.get(config.data3_pin)?.into_output(),
+        d4: Gpio::new()?.get(config.data4_pin)?.into_output(),
+        backlight: Gpio::new()?.get(config.backlight_pin)?.into_output(),
     };
     Ok(screen_agent::Config {
         screen: LiquidCrystalScreen::new(lcd_config)
