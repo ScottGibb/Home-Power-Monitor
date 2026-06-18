@@ -159,13 +159,15 @@ pub async fn setup_agents() {
         Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
     }
     #[cfg(feature = "pir")]
-    postmaster::register_agent!(
+    match postmaster::register_agent!(
         ScreenWatchDog,
         ScreenWatchDogAgent,
         get_screen_watchdog_config(),
         QUEUE_SIZE
-    )
-    .unwrap();
+    ) {
+        Ok(_) => info!("Registered ScreenWatchDog agent"),
+        Err(e) => error!(error = ?e, "Failed to register ScreenWatchDog agent"),
+    }
 
     info!("Finished setup_agents");
 }
