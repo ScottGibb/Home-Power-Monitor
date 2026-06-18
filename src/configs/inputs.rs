@@ -84,7 +84,9 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
         #[cfg(feature = "pir")]
         gpio_buttons::Config {
             button: Button::TurnOnBacklight,
-            button_pin: config.pir_sensor_pin.unwrap_or(0),
+            button_pin: config
+                .pir_sensor_pin
+                .expect("PIR sensor pin must be set if PIR feature is enabled"),
             subscribers: subscribers.clone(),
             debounce: Duration::from_millis(config.button_debounce_milliseconds),
         },
