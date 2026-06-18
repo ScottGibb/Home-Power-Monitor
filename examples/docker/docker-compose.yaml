@@ -47,14 +47,14 @@ services:
   home_power_monitor:
     container_name: home_power_monitor
     build:
-      context: ./
+      context: ../../
       dockerfile: Dockerfile
       target: prod
       args:
         # Add any build features here if needed
         FEATURES: "pi-buttons pi-screen mqtt database"
     env_file:
-      - .env
+      - ../../.env
     depends_on:
       postgres:
         condition: service_healthy
