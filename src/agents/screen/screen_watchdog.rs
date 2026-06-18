@@ -50,11 +50,13 @@ impl Agent for ScreenWatchDogAgent {
                     self.cancel_timer().await;
                 }
                 Payloads::ButtonPressed(_button) => {
-                    // Reset or initialize the timer whenever any button event occurs
                     self.start_timer().await;
                 }
                 _ => {
-                    warn!("WatchDogAgent received unsupported message type");
+                    warn!(
+                        "Received unexpected message payload: {:?}",
+                        received_message.payload
+                    );
                 }
             }
         }
@@ -62,6 +64,34 @@ impl Agent for ScreenWatchDogAgent {
 }
 
 impl ScreenWatchDogAgent {
+    async fn handle_turn_on_event(&mut self, button: Button) {
+        // Send out a message to turn the screens on if they are off and the user has interacted with the system
+
+        match button {
+            Button::NextScreen | Button::PreviousScreen => {
+                for screen in &self.screens {
+                    let target_address = *screen;
+                    match postmaster::send(
+                        target_address,
+                        self.address,
+                        Payloads::ButtonPressed(Button::TurnOnBacklight),
+                    )
+                    .await
+                    {
+                        Ok(_) => (),
+                        Err(e) => warn!(
+                            "Failed to send watchdog broadcast to {:?}: {:?}",
+                            target_address, e
+                        ),
+                    }
+                }
+            }
+            _ => {
+                // Ignore other button presses for turning on the backlight as they handle the screen themselves
+            }
+        }
+    }
+
     async fn start_timer(&mut self) {
         // 1. Clear out and kill any existing timer task first
         if let Some(old_handle) = self.active_timer.take() {
@@ -69,24 +99,6 @@ impl ScreenWatchDogAgent {
         }
 
         trace!("Starting new timer for {:?}", self.timeout);
-        // Send out a message to turn the screens on
-        for screen in &self.screens {
-            let target_address = *screen;
-            match postmaster::send(
-                target_address,
-                self.address,
-                Payloads::ButtonPressed(Button::TurnOnBacklight),
-            )
-            .await
-            {
-                Ok(_) => (),
-                Err(e) => warn!(
-                    "Failed to send watchdog broadcast to {:?}: {:?}",
-                    target_address, e
-                ),
-            }
-        }
-
         // 2. Clone fields outside the async block to satisfy the 'static lifetime constraint
         let timeout = self.timeout; // Duration implements Copy, no .clone() needed
         let screens = self.screens.clone();
