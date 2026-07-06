@@ -24,7 +24,7 @@ pub struct PowerMeterAgent {
 }
 
 #[serde_as]
-#[derive(serde::Deserialize)]
+#[derive(serde::Deserialize, Debug, Clone, PartialEq)]
 pub struct Config {
     #[serde(rename = "power_meter_serial_port")]
     pub serial_port: String,
@@ -50,10 +50,22 @@ impl Agent for PowerMeterAgent {
     type Config = Config;
 
     async fn create(address: Self::Address, config: Self::Config) -> Self {
-        let port = tokio_serial::new(&config.serial_port, u32::from(config.baud_rate))
+        let port = tokio_serial::new(&config.serial_port, u32::from(config.baud_rate.clone()))
+            .timeout(Duration::from_secs(1))
             .open_native_async()
-            .unwrap();
-        let power_meter = JsyMk194g::new_default(port).await.unwrap();
+            .expect(&format!(
+                "Failed to open serial port: {}",
+                config.serial_port
+            ));
+        info!(
+            "Opened serial port: {} at baud rate: {:?}",
+            config.serial_port, config.baud_rate
+        );
+        info!("Creating JsyMk194g instance");
+        let power_meter = JsyMk194g::new_default(port)
+            .await
+            .expect("Failed to create JsyMk194g instance");
+        info!("Successfully created JsyMk194g instance");
         Self {
             address,
             power_meter,
