@@ -45,7 +45,7 @@ fn button_pressed(subscribers: Vec<Addresses>, button: Button) {
         ) {
             Ok(_) => {}
             Err(e) => {
-                error!(error = ?e, "Failed to send button pressed message to subscriber");
+                error!(error = ?e, "Failed to send button pressed message to subscriber: {:?}", subscriber);
             }
         }
     }

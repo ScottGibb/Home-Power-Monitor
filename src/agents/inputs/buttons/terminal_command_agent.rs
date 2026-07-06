@@ -37,7 +37,7 @@ impl TerminalCommandHandler {
                     {
                         Ok(_) => (),
                         Err(e) => {
-                            error!(error = ?e, "TerminalCommandHandler failed to send message")
+                            error!(error = ?e, "TerminalCommandHandler failed to send message to receiver: {:?}", receiver);
                         }
                     }
                 }
