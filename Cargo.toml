@@ -5,14 +5,14 @@ edition = "2024"
 
 [features]
 default = [
-    "csv",
+    # "csv",
     "terminal-buttons",
-    "mock-power-meter",
+    # "mock-power-meter",
     "mock-screen",
-    "ftdi-screen",
+    # "ftdi-screen",
     # "pi-screen",
-    "database",
-    "mqtt",
+    # "database",
+    # "mqtt",
     # "pi-buttons",
     # "pir",
 ]
@@ -73,7 +73,7 @@ serde_with = "3"
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
 
 [patch.crates-io]
-jsy-mk-194-rs = { git = "https://github.com/ScottGibb/JSY-MK-194-rs.git", rev = "67b1833" }
+jsy-mk-194-rs = { git = "https://github.com/ScottGibb/JSY-MK-194-rs.git", rev = "066dca4" }
 
 [dev-dependencies]
 rand = "0.10"
