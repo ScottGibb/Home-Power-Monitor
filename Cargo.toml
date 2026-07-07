@@ -55,7 +55,7 @@ refinery = { version = "0.9", features = ["tokio-postgres"] }
 tokio = "1"
 tokio-serial = "5"
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
-post-haste = { git = "https://github.com/petekubiak/post-haste.git", version = "0.8.1" }
+post-haste = { git = "https://github.com/petekubiak/post-haste.git", version = "0.8" }
 chrono = "0.4"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
