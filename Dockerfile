@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y \
     pkg-config \
     libssl-dev \
     libusb-1.0-0-dev \
+    libftdi1-2 \
     libftdi1-dev \
     git \
     bash \
@@ -29,7 +30,7 @@ FROM debian:bookworm-slim AS prod
 RUN apt-get update && apt-get install -y \
     libssl3 \
     libusb-1.0-0 \
-    libftdi1 \
+    libftdi1-2 \
     ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
