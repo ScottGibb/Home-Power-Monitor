@@ -81,7 +81,7 @@ impl Agent for PowerMeterAgent {
         loop {
             tokio::select! {
                 _ = ticker.tick() => {
-                    match self.power_meter.get_channel(Channel::One).await {
+                    match self.power_meter.get_channel(Channel::Two).await {
                         Ok(reading) => {
                             let message = Payloads::PowerReading(PowerReading {
                                 id: self.id,
