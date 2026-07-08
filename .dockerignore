@@ -1,1 +1,2 @@
+# This is required so that we copy in the .git directory for git metadata which commitment issues relies on
 !.git
