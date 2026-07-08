@@ -1,4 +1,4 @@
-name: "Flake Check"
+name: "Nix Check"
 
 on:
   pull_request:
@@ -7,12 +7,12 @@ on:
       - main
 
 jobs:
-  flake-check:
+  nix-check:
     permissions:
       contents: read
 
     runs-on: ubuntu-latest
-    name: Validate Flake
+    name: Validate Nix
 
     steps:
       - name: Checkout repository
@@ -26,5 +26,5 @@ jobs:
             experimental-features = nix-command flakes
             accept-flake-config = true
 
-      - name: Run flake check
+      - name: Run nix check
         run: nix flake check --all-systems --print-build-logs

@@ -2,7 +2,7 @@
 
 [![MegaLinter](https://github.com/ScottGibb/Home-Power-Monitor/workflows/MegaLinter/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/mega-linter.yaml)
 [![Continuous Feature Build](https://github.com/ScottGibb/Home-Power-Monitor/workflows/Continuous%20Feature%20Matrix%20Build/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/continuous-matrix-build.yaml)
-[![Flake Check](https://github.com/ScottGibb/Home-Power-Monitor/workflows/Flake%20Check/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/nix-flake-check.yaml)
+[![Nix Check](https://github.com/ScottGibb/Home-Power-Monitor/workflows/Nix%20Check/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/nix-check.yaml)
 [![Release Please](https://github.com/ScottGibb/Home-Power-Monitor/workflows/release-please/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/release-please.yaml)
 
 An asynchronous actor-based Rust application for monitoring UK mains power usage in real time, calculating running energy and cost totals, and publishing the results to local displays and external systems.
@@ -62,7 +62,27 @@ The system is designed to eventually run in a Docker stack, an example of which 
 
 This project provides a Nix shell through [`flake.nix`](./flake.nix). It includes most of the tools needed to run and develop the project. The cross compiler currently has to be installed externally.
 
-The repository also includes several GitHub Actions for continuous feature builds, linting, flake validation, and release automation so the project stays buildable across its supported configurations.
+The repository also includes several GitHub Actions for continuous feature builds, linting, Nix validation, and release automation so the project stays buildable across its supported configurations.
+
+### Nix Development Shell
+
+Enter the development shell with:
+
+```bash
+nix develop
+```
+
+That shell provides the Rust toolchain from [`rust-toolchain.toml`](./rust-toolchain.toml), native build dependencies such as OpenSSL and libusb, and the Nix tooling used in CI including `alejandra`, `deadnix`, and `statix`.
+
+Useful commands from inside the shell:
+
+```bash
+cargo build
+cargo test
+alejandra --check .
+deadnix --fail .
+statix check .
+```
 
 ### Examples
 
