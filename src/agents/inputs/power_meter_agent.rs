@@ -53,10 +53,7 @@ impl Agent for PowerMeterAgent {
         let port = tokio_serial::new(&config.serial_port, u32::from(config.baud_rate.clone()))
             .timeout(Duration::from_secs(1))
             .open_native_async()
-            .expect(&format!(
-                "Failed to open serial port: {}",
-                config.serial_port
-            ));
+            .unwrap_or_else(|_| panic!("Failed to open serial port: {}", config.serial_port));
         info!(
             "Opened serial port: {} at baud rate: {:?}",
             config.serial_port, config.baud_rate

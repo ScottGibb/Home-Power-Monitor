@@ -138,6 +138,7 @@ where
         Ok(())
     }
 
+    #[allow(clippy::type_complexity)]
     async fn write_substring(
         lcd: &mut LiquidCrystal<'_, Parallel<T, T, T, T, T, T, T>, 16, 2, Async>,
         delay: &mut AsyncDelay,

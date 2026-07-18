@@ -1,5 +1,5 @@
 #![allow(unused_imports)]
-
+#![allow(clippy::vec_init_then_push)]
 commitment_issues::include_metadata!();
 pub mod agents;
 
@@ -12,11 +12,13 @@ use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
 use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
 use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
+#[cfg(feature = "ftdi-screen")]
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAgent};
 #[cfg(feature = "pir")]
 use crate::agents::screen::screen_watchdog::ScreenWatchDogAgent;
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
+#[cfg(feature = "ftdi-screen")]
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
 use crate::agents::screen::ui_display::UIDisplay;
 #[cfg(feature = "pi-buttons")]

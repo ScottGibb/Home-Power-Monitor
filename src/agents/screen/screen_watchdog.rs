@@ -64,34 +64,6 @@ impl Agent for ScreenWatchDogAgent {
 }
 
 impl ScreenWatchDogAgent {
-    async fn handle_turn_on_event(&mut self, button: Button) {
-        // Send out a message to turn the screens on if they are off and the user has interacted with the system
-
-        match button {
-            Button::NextScreen | Button::PreviousScreen => {
-                for screen in &self.screens {
-                    let target_address = *screen;
-                    match postmaster::send(
-                        target_address,
-                        self.address,
-                        Payloads::ButtonPressed(Button::TurnOnBacklight),
-                    )
-                    .await
-                    {
-                        Ok(_) => (),
-                        Err(e) => warn!(
-                            "Failed to send watchdog broadcast to {:?}: {:?}",
-                            target_address, e
-                        ),
-                    }
-                }
-            }
-            _ => {
-                // Ignore other button presses for turning on the backlight as they handle the screen themselves
-            }
-        }
-    }
-
     async fn start_timer(&mut self) {
         // 1. Clear out and kill any existing timer task first
         if let Some(old_handle) = self.active_timer.take() {
@@ -102,7 +74,7 @@ impl ScreenWatchDogAgent {
         // 2. Clone fields outside the async block to satisfy the 'static lifetime constraint
         let timeout = self.timeout; // Duration implements Copy, no .clone() needed
         let screens = self.screens.clone();
-        let address = self.address.clone();
+        let address = self.address;
         // 3. Spawn the background task with full ownership of the cloned items
         let handle = tokio::spawn(async move {
             tokio::time::sleep(timeout).await;

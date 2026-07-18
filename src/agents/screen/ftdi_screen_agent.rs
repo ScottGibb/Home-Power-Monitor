@@ -55,8 +55,10 @@ impl Agent for FtdiScreenAgent {
     type Config = Config;
 
     async fn create(address: Self::Address, config: Self::Config) -> Self {
-        let mut screen_paramaters = ScreenParamaters::default();
-        screen_paramaters.screen_agent_address = address.clone();
+        let screen_paramaters = ScreenParamaters {
+            screen_agent_address: address,
+            ..Default::default()
+        };
         Self {
             _address: address,
             paramaters: screen_paramaters,
