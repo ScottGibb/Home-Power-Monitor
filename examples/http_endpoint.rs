@@ -11,7 +11,7 @@
 
 use std::{net::SocketAddr, time::Duration};
 
-use home_power_monitor::agents::http_agent::HttpConfig;
+use home_power_monitor::agents::http_agent::{HttpConfig, types::DisplayRequest};
 use reqwest::Client;
 
 const ENDPOINTS: &[&str] = &[
@@ -57,5 +57,39 @@ async fn main() {
         .send()
         .await
         .expect("Button press request should succeed");
+    println!("{}\n", response.status());
+
+    post_display(
+        &client,
+        &address,
+        DisplayRequest::Custom {
+            title: "HTTP test".to_string(),
+            content: "Custom message".to_string(),
+        },
+    )
+    .await;
+
+    println!("Waiting three seconds before sending an error message...");
+    tokio::time::sleep(Duration::from_secs(3)).await;
+
+    post_display(
+        &client,
+        &address,
+        DisplayRequest::Error {
+            message: "HTTP test error".to_string(),
+        },
+    )
+    .await;
+}
+
+async fn post_display(client: &Client, address: &str, request: DisplayRequest) {
+    let url = format!("http://{address}/api/v1/display");
+    println!("POST {url}");
+    let response = client
+        .post(url)
+        .json(&request)
+        .send()
+        .await
+        .expect("Display update request should succeed");
     println!("{}\n", response.status());
 }

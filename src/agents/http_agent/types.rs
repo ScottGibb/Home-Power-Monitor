@@ -15,7 +15,7 @@ pub struct CostResponse {
     pub gbp: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum DisplayRequest {
     Custom { title: String, content: String },
