@@ -51,7 +51,10 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
 
     async fn run(mut self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("ScreenAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::ButtonPressed(button) => {
                     self.handle_button_press(button).await;

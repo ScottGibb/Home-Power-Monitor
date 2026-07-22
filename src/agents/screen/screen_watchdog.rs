@@ -44,7 +44,10 @@ impl Agent for ScreenWatchDogAgent {
 
     async fn run(mut self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("ScreenWatchDogAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::WatchDogMessage(_timer_message) => {
                     self.cancel_timer().await;

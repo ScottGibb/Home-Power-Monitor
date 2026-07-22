@@ -18,7 +18,10 @@ impl Agent for DebugAgent {
 
     async fn run(self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("DebugAgent inbox closed; agent can no longer receive updates");
             info!(payload = ?received_message.payload, "DebugAgent received message");
         }
     }

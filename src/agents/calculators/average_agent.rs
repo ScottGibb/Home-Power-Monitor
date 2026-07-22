@@ -40,7 +40,10 @@ impl Agent for AverageAgent {
 
     async fn run(mut self, mut inbox: post_haste::agent::Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("AverageAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::PowerReading(reading) => {
                     self.raw_readings.push_back(reading.reading.active_power);

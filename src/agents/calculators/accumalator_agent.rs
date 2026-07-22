@@ -47,7 +47,10 @@ impl Agent for AccumalatorAgent {
 
     async fn run(mut self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("AccumalatorAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::PowerReading(reading) => {
                     self.calculate_accumulated_cost_and_energy(reading.clone());

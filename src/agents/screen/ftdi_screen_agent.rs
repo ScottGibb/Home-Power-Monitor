@@ -73,7 +73,10 @@ impl Agent for FtdiScreenAgent {
 
     async fn run(mut self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("FtdiScreenAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::ButtonPressed(button) => {
                     let current_screen = self.get_current_screen();

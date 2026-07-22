@@ -34,7 +34,10 @@ impl Agent for DatabaseExporter {
 
     async fn run(self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("DatabaseExporter inbox closed; agent can no longer receive updates");
             match &received_message.payload {
                 Payloads::PowerReading(reading) => {
                     self.handle_raw_power_reading(reading).await;

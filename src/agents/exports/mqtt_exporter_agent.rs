@@ -69,25 +69,23 @@ impl Agent for MQTTExporterAgent {
 
     async fn run(self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await;
-            match received_message {
-                Some(message) => match &message.payload {
-                    Payloads::PowerReading(reading) => {
-                        if let Err(err) = self.publish_power_state(reading).await {
-                            error!(error = ?err, "Failed to publish power state to MQTT");
-                        }
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("MQTTExporterAgent inbox closed; agent can no longer receive updates");
+            match &received_message.payload {
+                Payloads::PowerReading(reading) => {
+                    if let Err(err) = self.publish_power_state(reading).await {
+                        error!(error = ?err, "Failed to publish power state to MQTT");
                     }
-                    Payloads::AccumalatedEnergyUpdate(update) => {
-                        if let Err(err) = self.publish_energy_state(update).await {
-                            error!(error = ?err, "Failed to publish energy state to MQTT");
-                        }
+                }
+                Payloads::AccumalatedEnergyUpdate(update) => {
+                    if let Err(err) = self.publish_energy_state(update).await {
+                        error!(error = ?err, "Failed to publish energy state to MQTT");
                     }
-                    _ => {
-                        warn!(payload = ?message.payload, "MQTTExporterAgent received unexpected message");
-                    }
-                },
-                None => {
-                    warn!("MQTTExporterAgent inbox closed");
+                }
+                _ => {
+                    warn!(payload = ?received_message.payload, "MQTTExporterAgent received unexpected message");
                 }
             }
         }

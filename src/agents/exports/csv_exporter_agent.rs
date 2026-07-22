@@ -65,7 +65,10 @@ impl Agent for CSVExporterAgent {
 
     async fn run(mut self, mut inbox: Inbox<Self::Message>) -> ! {
         loop {
-            let received_message = inbox.recv().await.unwrap();
+            let received_message = inbox
+                .recv()
+                .await
+                .expect("CSVExporterAgent inbox closed; agent can no longer receive updates");
             match &received_message.payload {
                 Payloads::PowerReading(reading) => {
                     // Append the reading to the CSV file
