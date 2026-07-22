@@ -1,6 +1,6 @@
 use crate::agents::{
     Addresses,
-    http_agent::{HttpConfig, router::RouterConfig},
+    http_agent::{HttpConfig, routes::RouterConfig},
 };
 
 pub fn get_http_config() -> HttpConfig {
@@ -8,13 +8,13 @@ pub fn get_http_config() -> HttpConfig {
 }
 
 pub fn get_http_router_config() -> RouterConfig {
-    let mut button_receivers = Vec::new();
+    let mut screen_receivers = Vec::new();
     #[cfg(feature = "mock-screen")]
-    button_receivers.push(Addresses::MockScreen);
+    screen_receivers.push(Addresses::MockScreen);
     #[cfg(feature = "ftdi-screen")]
-    button_receivers.push(Addresses::FtdiScreen);
+    screen_receivers.push(Addresses::FtdiScreen);
     #[cfg(feature = "pi-screen")]
-    button_receivers.push(Addresses::PiScreen);
+    screen_receivers.push(Addresses::PiScreen);
 
-    RouterConfig { button_receivers }
+    RouterConfig { screen_receivers }
 }

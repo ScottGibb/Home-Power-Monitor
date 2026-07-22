@@ -1,6 +1,6 @@
 //! HTTP API state and Axum routing.
 
-pub mod router;
+pub mod routes;
 mod state;
 pub mod types;
 

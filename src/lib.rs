@@ -7,7 +7,7 @@ pub mod configs;
 pub mod database;
 
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
-use crate::agents::http_agent::router::router;
+use crate::agents::http_agent::routes::router;
 #[cfg(feature = "http")]
 use crate::agents::http_agent::{Config as HttpStateConfig, HttpState, HttpStateAgent};
 #[cfg(feature = "pi-buttons")]

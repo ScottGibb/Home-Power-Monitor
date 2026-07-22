@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 #[derive(Serialize)]
 pub struct PowerResponse {
@@ -13,6 +13,13 @@ pub struct EnergyResponse {
 #[derive(Serialize)]
 pub struct CostResponse {
     pub gbp: String,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "kebab-case")]
+pub enum DisplayRequest {
+    Custom { title: String, content: String },
+    Error { message: String },
 }
 
 #[derive(Serialize)]
