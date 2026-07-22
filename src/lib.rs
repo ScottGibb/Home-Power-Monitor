@@ -7,6 +7,9 @@ pub mod configs;
 pub mod database;
 
 use crate::agents::exports::mqtt_exporter_agent::MQTTExporterAgent;
+use crate::agents::http_agent::router::router;
+#[cfg(feature = "http")]
+use crate::agents::http_agent::{Config as HttpStateConfig, HttpState, HttpStateAgent};
 #[cfg(feature = "pi-buttons")]
 use crate::agents::inputs::buttons::gpio_buttons::GpioButtonHandler;
 use crate::agents::inputs::database_reader_agent::{DatabaseReaderMessage, Topic};
@@ -27,7 +30,9 @@ use crate::configs::get_gpio_button_configs;
 use crate::configs::get_pi_screen_config;
 #[cfg(feature = "pir")]
 use crate::configs::get_screen_watchdog_config;
-use crate::configs::{get_ftdi_screen_config, get_mqtt_exporter_config};
+use crate::configs::{
+    get_ftdi_screen_config, get_http_config, get_http_router_config, get_mqtt_exporter_config,
+};
 use crate::{
     agents::calculators::{
         accumalator_agent::{AccumalatorAgent, AccumulatedEnergyUpdate},
@@ -317,4 +322,40 @@ pub async fn setup_ftdi_screen_agent() {
         Ok(_) => info!("Registered FtdiScreenAgent"),
         Err(e) => error!(error = ?e, "Failed to register FtdiScreenAgent"),
     }
+}
+
+#[cfg(feature = "http")]
+pub async fn setup_http_endpoint() -> HttpState {
+    let config = get_http_config();
+    let state = HttpState::default();
+    match postmaster::register_agent!(
+        HttpAgent,
+        HttpStateAgent,
+        HttpStateConfig {
+            state: state.clone()
+        },
+        QUEUE_SIZE
+    ) {
+        Ok(_) => info!("Registered HttpStateAgent"),
+        Err(e) => error!(error = ?e, "Failed to register HttpStateAgent"),
+    }
+
+    let app = router(state.clone(), get_http_router_config());
+    let address = std::net::SocketAddr::new(config.bind_address, config.port);
+    let listener = match tokio::net::TcpListener::bind(address).await {
+        Ok(listener) => listener,
+        Err(e) => {
+            error!(%address, error = ?e, "Failed to bind HTTP server");
+            panic!("Failed to bind HTTP server to {address}: {e}");
+        }
+    };
+
+    tokio::spawn(async move {
+        info!(%address, "HTTP server listening");
+        if let Err(e) = axum::serve(listener, app).await {
+            error!(error = ?e, "HTTP server stopped unexpectedly");
+        }
+    });
+
+    state
 }

@@ -97,6 +97,8 @@ pub fn get_power_meter_config() -> power_meter_agent::Config {
     let mut receivers = Vec::new();
     receivers.push(Addresses::AverageAgent);
     receivers.push(Addresses::Accumalator);
+    #[cfg(feature = "http")]
+    receivers.push(Addresses::HttpAgent);
     #[cfg(feature = "csv")]
     receivers.push(Addresses::CSV);
     #[cfg(feature = "mqtt")]

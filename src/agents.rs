@@ -1,6 +1,7 @@
 pub mod calculators;
 pub mod debug_agent;
 pub mod exports;
+pub mod http_agent;
 pub mod inputs;
 pub mod screen;
 
@@ -49,6 +50,7 @@ pub enum Addresses {
     CostAgent,
     DatabaseReader,
     ScreenWatchDog,
+    HttpAgent,
 }
 
 init_postmaster!();

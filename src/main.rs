@@ -32,7 +32,11 @@ async fn main() {
     #[cfg(feature = "pi-buttons")]
     let _handler = home_power_monitor::setup_gpio_buttons().await;
 
+    #[cfg(feature = "http")]
+    let _http_state = home_power_monitor::setup_http_endpoint().await;
+
     setup_agents().await;
+
     info!("Home Power Monitor is running");
     tokio::signal::ctrl_c().await.unwrap();
     let diagnostics = postmaster::get_diagnostics();

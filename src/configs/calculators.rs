@@ -14,6 +14,8 @@ use crate::agents::{
 
 pub fn get_average_agent_config() -> average_agent::Config {
     let mut receivers = Vec::new();
+    #[cfg(feature = "http")]
+    receivers.push(Addresses::HttpAgent);
     #[cfg(feature = "mock-screen")]
     receivers.push(Addresses::MockScreen);
     #[cfg(feature = "ftdi-screen")]
@@ -27,6 +29,8 @@ pub fn get_average_agent_config() -> average_agent::Config {
 }
 pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let mut receivers = Vec::new();
+    #[cfg(feature = "http")]
+    receivers.push(Addresses::HttpAgent);
     receivers.push(Addresses::CostAgent);
     #[cfg(feature = "mock-screen")]
     receivers.push(Addresses::MockScreen);
@@ -44,6 +48,12 @@ pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
 
 pub fn get_cost_agent_config() -> cost_agent::Config {
     let mut subscribers: CostSubscribers = HashMap::new();
+
+    #[cfg(feature = "http")]
+    subscribers.insert(
+        Addresses::HttpAgent,
+        vec![SubscriptionTopic::AccumulatedCost],
+    );
 
     #[cfg(feature = "mock-screen")]
     subscribers.insert(
