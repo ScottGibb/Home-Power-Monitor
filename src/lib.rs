@@ -283,7 +283,7 @@ pub async fn setup_gpio_buttons() -> GpioButtonHandler {
     info!("Registered GPIO button handler");
     handler
 }
-
+#[cfg(feature = "ftdi-screen")]
 pub async fn setup_ftdi_screen_agent() {
     let (screen_tx, mut screen_rx): (mpsc::Sender<FtdiMessage>, mpsc::Receiver<FtdiMessage>) =
         mpsc::channel(100);
