@@ -50,3 +50,10 @@ RUST_CLIPPY_ARGUMENTS:
 
 PLUGINS:
   - "https://raw.githubusercontent.com/wesley-dean/mega-linter-plugin-dclint/refs/heads/main/mega-linter-plugin-dclint/dclint.megalinter-descriptor.yml"
+
+# Sys Dependencies
+PRE_COMMANDS:
+  - command: apk add pkgconf openssl-dev g++ gcc libc-dev cmake
+    cwd: root
+    secured_env: true
+    run_before_linters: True
