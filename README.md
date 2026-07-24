@@ -10,7 +10,7 @@ An asynchronous actor-based Rust application for monitoring UK mains power usage
 
 ## Summary
 
-TODO: Diagram/Video goes here showing the full system running
+![Languages and tools](./docs/languages-and-tools.drawio.svg)
 
 This project is built around small async agents that can be enabled using Cargo features. They provide the following functionality:
 
@@ -21,7 +21,7 @@ This project is built around small async agents that can be enabled using Cargo 
 
 ## System Architecture
 
-TODO: Diagram goes here showing actors
+[![Actor connectors](https://www.plantuml.com/plantuml/proxy?src=https://raw.githubusercontent.com/ScottGibb/Home-Power-Monitor/main/docs/agents.puml&fmt=svg)](./docs/agents.puml)
 
 The application is structured as a set of small async actors built on top of `post-haste`. Each actor owns one concern and communicates by sending typed messages through the central postmaster.
 
@@ -39,6 +39,8 @@ In practice the message flow looks like this:
 `PowerMeter -> calculators / exporters / screens -> database reader + cost updates -> screen`
 
 That keeps the code modular: new outputs, new displays, or alternative inputs can be added as new actors without having to restructure the rest of the application.
+
+More detailed diagrams and explanations of the FTDI boundary and HTTP API are available in [ARCHITECTURE.md](./docs/ARCHITECTURE.md).
 
 ## Feature Flags
 

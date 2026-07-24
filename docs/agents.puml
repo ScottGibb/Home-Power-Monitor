@@ -1,0 +1,92 @@
+@startuml
+title Home Power Monitor — actor connectors
+
+left to right direction
+skinparam backgroundColor transparent
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam linetype ortho
+skinparam defaultFontName Arial
+skinparam ArrowColor #475569
+skinparam component {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+}
+skinparam database {
+  BackgroundColor #F0FDF4
+  BorderColor #15803D
+}
+
+legend bottom
+  Solid connector: always configured
+  Dashed connector: enabled by a Cargo feature
+  Every logical actor connector is routed through the PostHaste postmaster
+endlegend
+
+package "Inputs" #E0F2FE {
+  component "PowerMeterAgent\nor MockPowerMeterAgent" as PowerMeter
+  component "TerminalCommandHandler" as TerminalButtons
+  component "GpioButtonHandler" as GpioButtons
+  component "HTTP routes" as HttpRoutes
+}
+
+package "Calculators" #FEF3C7 {
+  component "AverageAgent" as Average
+  component "AccumalatorAgent" as Accumulator
+  component "CostAgent" as Cost
+}
+
+package "Exports and persistence" #DCFCE7 {
+  component "CSVExporterAgent" as CSV
+  component "MQTTExporterAgent" as MQTT
+  component "DatabaseExporter" as DatabaseWriter
+  database "PostgreSQL" as PostgreSQL
+  component "DatabaseReaderAgent" as DatabaseReader
+}
+
+package "Presentation and API" #FCE7F3 {
+  component "Screen actors\nMock · FTDI · Raspberry Pi" as Screens
+  component "ScreenWatchDogAgent" as Watchdog
+  component "HttpStateAgent" as HttpState
+}
+
+PowerMeter --> Average : PowerReading
+PowerMeter --> Accumulator : PowerReading
+PowerMeter ..> CSV : PowerReading\n[csv]
+PowerMeter ..> MQTT : PowerReading\n[mqtt]
+PowerMeter ..> DatabaseWriter : PowerReading\n[database]
+PowerMeter ..> Screens : PowerReading\n[screen feature]
+PowerMeter ..> HttpState : PowerReading\n[http]
+
+Average ..> Screens : AveragePowerUpdate\n[screen feature]
+Average ..> HttpState : AveragePowerUpdate\n[http]
+
+Accumulator --> Cost : AccumulatedEnergyUpdate
+Accumulator ..> Screens : AccumulatedEnergyUpdate\n[screen feature]
+Accumulator ..> MQTT : AccumulatedEnergyUpdate\n[mqtt]
+Accumulator ..> HttpState : AccumulatedEnergyUpdate\n[http]
+
+DatabaseReader --> Cost : monthly / yearly energy
+DatabaseReader ..> Screens : monthly / yearly energy\n[database + screen feature]
+Cost ..> Screens : CostUpdate\n[screen feature]
+Cost ..> HttpState : CostUpdate\n[http]
+
+TerminalButtons ..> Screens : ButtonPressed\n[terminal-buttons + screen feature]
+TerminalButtons ..> Watchdog : ButtonPressed\n[terminal-buttons + pir]
+GpioButtons ..> Screens : ButtonPressed\n[pi-buttons + screen feature]
+GpioButtons ..> Watchdog : ButtonPressed\n[pi-buttons + pir]
+HttpRoutes ..> Screens : ButtonPressed / ScreenUpdate\n[http + screen feature]
+Watchdog ..> Screens : backlight commands\n[pir + screen feature]
+
+DatabaseWriter --> PostgreSQL : insert readings
+PostgreSQL --> DatabaseReader : query totals
+
+note right of Screens
+  The enabled screen addresses are also
+  the targets for terminal/GPIO buttons,
+  HTTP display commands, cost updates,
+  and database summary subscriptions.
+end note
+
+@enduml
