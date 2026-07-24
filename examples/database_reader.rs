@@ -27,7 +27,7 @@ async fn main() {
     );
 
     let config = database_reader::Config {
-        client: client,
+        client,
         device_id: 1,
     };
     let reader = DatabaseReader::new(config);

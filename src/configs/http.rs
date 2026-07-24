@@ -8,13 +8,14 @@ pub fn get_http_config() -> HttpConfig {
 }
 
 pub fn get_http_router_config() -> RouterConfig {
-    let mut screen_receivers = Vec::new();
-    #[cfg(feature = "mock-screen")]
-    screen_receivers.push(Addresses::MockScreen);
-    #[cfg(feature = "ftdi-screen")]
-    screen_receivers.push(Addresses::FtdiScreen);
-    #[cfg(feature = "pi-screen")]
-    screen_receivers.push(Addresses::PiScreen);
+    let screen_receivers = vec![
+        #[cfg(feature = "mock-screen")]
+        Addresses::MockScreen,
+        #[cfg(feature = "ftdi-screen")]
+        Addresses::FtdiScreen,
+        #[cfg(feature = "pi-screen")]
+        Addresses::PiScreen,
+    ];
 
     RouterConfig { screen_receivers }
 }

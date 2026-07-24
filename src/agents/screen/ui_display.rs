@@ -1,14 +1,16 @@
+#[cfg(feature = "database")]
 use std::time::Duration;
 
 use embedded_hal::digital::PinState;
 use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
 use rust_decimal::{Decimal, prelude::FromPrimitive};
 
+use crate::agents::{Addresses, screen::screen_agent::ScreenAgent};
+#[cfg(feature = "database")]
 use crate::{
     agents::{
-        Addresses, Payloads,
+        Payloads,
         inputs::database_reader_agent::{DatabaseReaderMessage, Topic},
-        screen::screen_agent::ScreenAgent,
     },
     postmaster,
 };
@@ -127,6 +129,7 @@ impl ScreenParamaters {
         new_screen
     }
 
+    #[cfg(feature = "database")]
     async fn update_screen_refresh_rate(&self, screen: &ScreenData) {
         const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
         const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
@@ -147,6 +150,7 @@ impl ScreenParamaters {
             }
         }
     }
+    #[cfg(feature = "database")]
     async fn update_screen_database_refresh_rate(&self, reading: Topic, period: Duration) {
         let message = DatabaseReaderMessage::Subscribe {
             address: self.screen_agent_address,

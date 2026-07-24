@@ -103,6 +103,7 @@ pub fn print_metadata() {
 
 pub async fn setup_agents() {
     let power_meter_config = get_power_meter_config();
+    #[cfg(feature = "database")]
     let id = power_meter_config.id;
     match postmaster::register_agent!(DebugAgent, DebugAgent, (), QUEUE_SIZE) {
         Ok(_) => info!("Registered DebugAgent"),
@@ -267,15 +268,16 @@ pub async fn setup_screen_refresh_rate(address: Addresses) {
 }
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
-    let mut receivers = vec![];
-    #[cfg(feature = "mock-screen")]
-    receivers.push(Addresses::MockScreen);
-    #[cfg(feature = "ftdi-screen")]
-    receivers.push(Addresses::FtdiScreen);
-    #[cfg(feature = "pi-screen")]
-    receivers.push(Addresses::PiScreen);
-    #[cfg(feature = "pir")]
-    receivers.push(Addresses::ScreenWatchDog);
+    let receivers = vec![
+        #[cfg(feature = "mock-screen")]
+        Addresses::MockScreen,
+        #[cfg(feature = "ftdi-screen")]
+        Addresses::FtdiScreen,
+        #[cfg(feature = "pi-screen")]
+        Addresses::PiScreen,
+        #[cfg(feature = "pir")]
+        Addresses::ScreenWatchDog,
+    ];
     let agent = TerminalCommandHandler { keymap, receivers };
     tokio::spawn(agent.button_task());
     info!("Registered TerminalCommand Handler");

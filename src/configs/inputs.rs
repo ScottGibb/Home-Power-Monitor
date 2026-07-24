@@ -53,15 +53,16 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
     let config: GpioButtonConfig =
         envy::from_env().expect("Failed to parse GPIO button config from environment");
 
-    let mut subscribers = vec![];
-    #[cfg(feature = "pi-screen")]
-    subscribers.push(Addresses::PiScreen);
-    #[cfg(feature = "ftdi-screen")]
-    subscribers.push(Addresses::FtdiScreen);
-    #[cfg(feature = "mock-screen")]
-    subscribers.push(Addresses::MockScreen);
-    #[cfg(feature = "pir")]
-    subscribers.push(Addresses::ScreenWatchDog);
+    let subscribers = vec![
+        #[cfg(feature = "pi-screen")]
+        Addresses::PiScreen,
+        #[cfg(feature = "ftdi-screen")]
+        Addresses::FtdiScreen,
+        #[cfg(feature = "mock-screen")]
+        Addresses::MockScreen,
+        #[cfg(feature = "pir")]
+        Addresses::ScreenWatchDog,
+    ];
     vec![
         gpio_buttons::Config {
             button: Button::NextScreen,
@@ -94,23 +95,24 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
 }
 
 pub fn get_power_meter_config() -> power_meter_agent::Config {
-    let mut receivers = Vec::new();
-    receivers.push(Addresses::AverageAgent);
-    receivers.push(Addresses::Accumalator);
-    #[cfg(feature = "http")]
-    receivers.push(Addresses::HttpAgent);
-    #[cfg(feature = "csv")]
-    receivers.push(Addresses::CSV);
-    #[cfg(feature = "mqtt")]
-    receivers.push(Addresses::MQTT);
-    #[cfg(feature = "mock-screen")]
-    receivers.push(Addresses::MockScreen);
-    #[cfg(feature = "ftdi-screen")]
-    receivers.push(Addresses::FtdiScreen);
-    #[cfg(feature = "pi-screen")]
-    receivers.push(Addresses::PiScreen);
-    #[cfg(feature = "database")]
-    receivers.push(Addresses::Database);
+    let receivers = vec![
+        Addresses::AverageAgent,
+        Addresses::Accumalator,
+        #[cfg(feature = "http")]
+        Addresses::HttpAgent,
+        #[cfg(feature = "csv")]
+        Addresses::CSV,
+        #[cfg(feature = "mqtt")]
+        Addresses::MQTT,
+        #[cfg(feature = "mock-screen")]
+        Addresses::MockScreen,
+        #[cfg(feature = "ftdi-screen")]
+        Addresses::FtdiScreen,
+        #[cfg(feature = "pi-screen")]
+        Addresses::PiScreen,
+        #[cfg(feature = "database")]
+        Addresses::Database,
+    ];
 
     let mut config = envy::from_env::<power_meter_agent::Config>()
         .expect("Failed to parse power meter config from environment");
