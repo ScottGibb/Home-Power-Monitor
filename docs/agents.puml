@@ -1,92 +1,98 @@
 @startuml
-title Home Power Monitor — actor connectors
+title Home Power Monitor\nLogical actor message flow
 
-left to right direction
-skinparam backgroundColor transparent
-skinparam componentStyle rectangle
+top to bottom direction
+
+skinparam backgroundColor #FFFFFF
 skinparam shadowing false
+skinparam componentStyle rectangle
 skinparam linetype ortho
+skinparam nodesep 28
+skinparam ranksep 34
 skinparam defaultFontName Arial
-skinparam ArrowColor #475569
+skinparam defaultFontSize 13
+skinparam ArrowThickness 1.5
+skinparam package {
+  BorderColor #CBD5E1
+  FontColor #334155
+  FontStyle bold
+}
 skinparam component {
-  BackgroundColor #F8FAFC
-  BorderColor #334155
+  BackgroundColor #FFFFFF
+  BorderColor #64748B
   FontColor #0F172A
 }
 skinparam database {
-  BackgroundColor #F0FDF4
-  BorderColor #15803D
+  BackgroundColor #ECFDF5
+  BorderColor #059669
+  FontColor #064E3B
 }
+
+!define READING #0284C7
+!define DERIVED #D97706
+!define COMMAND #DB2777
+!define STORAGE #059669
+
+package "LIVE READINGS" #F0F9FF {
+  component "<b>Power meter</b>\nPowerMeterAgent\n<color:#64748B>or mock</color>" as LiveMeter
+  component "<b>AverageAgent</b>\nrolling power" as Average
+  component "<b>Live consumers</b>\nScreens · HTTP state" as LiveConsumers
+  component "<b>Reading exporters</b>\nCSV · MQTT" as ReadingExporters
+
+  LiveMeter -right[READING]-> Average
+  LiveMeter -right[READING,dashed]-> LiveConsumers
+  LiveMeter -right[READING,dashed]-> ReadingExporters
+  Average -right[DERIVED,dashed]-> LiveConsumers
+}
+
+package "ENERGY & COST" #FFFBEB {
+  component "<b>Power meter</b>\nPowerMeterAgent\n<color:#64748B>or mock</color>" as EnergyMeter
+  component "<b>AccumalatorAgent</b>\nrunning energy" as Accumulator
+  component "<b>CostAgent</b>\nenergy → cost" as Cost
+  component "<b>Derived consumers</b>\nScreens · HTTP state · MQTT" as DerivedConsumers
+
+  EnergyMeter -right[READING]-> Accumulator
+  Accumulator -right[DERIVED]-> Cost
+  Accumulator -right[DERIVED,dashed]-> DerivedConsumers
+  Cost -right[DERIVED,dashed]-> DerivedConsumers
+}
+
+package "DATABASE FEEDBACK" #F0FDF4 {
+  component "<b>Power meter</b>\nPowerMeterAgent\n<color:#64748B>or mock</color>" as DatabaseMeter
+  component "<b>DatabaseExporter</b>\nraw readings" as DatabaseWriter
+  database "PostgreSQL" as PostgreSQL
+  component "<b>DatabaseReaderAgent</b>\nmonthly / yearly totals" as DatabaseReader
+  component "<b>Summary consumers</b>\nCostAgent · Screens" as SummaryConsumers
+
+  DatabaseMeter -right[READING,dashed]-> DatabaseWriter
+  DatabaseWriter -right[STORAGE]-> PostgreSQL
+  PostgreSQL -right[STORAGE]-> DatabaseReader
+  DatabaseReader -right[DERIVED]-> SummaryConsumers
+}
+
+package "DISPLAY CONTROLS" #FDF2F8 {
+  component "<b>Buttons</b>\nTerminal / GPIO" as Buttons
+  component "<b>HTTP routes</b>\ndisplay commands" as HttpRoutes
+  component "<b>ScreenWatchDogAgent</b>\nPIR / backlight" as Watchdog
+  component "<b>Screen actors</b>\nMock · FTDI · Raspberry Pi" as ControlScreens
+
+  Buttons -right[COMMAND,dashed]-> Watchdog
+  Buttons -right[COMMAND,dashed]-> ControlScreens
+  HttpRoutes -right[COMMAND,dashed]-> ControlScreens
+  Watchdog -right[COMMAND,dashed]-> ControlScreens
+}
+
+LiveMeter -[hidden]down- EnergyMeter
+EnergyMeter -[hidden]down- DatabaseMeter
+DatabaseMeter -[hidden]down- Buttons
 
 legend bottom
-  Solid connector: always configured
-  Dashed connector: enabled by a Cargo feature
-  Every logical actor connector is routed through the PostHaste postmaster
+  |= Style |= Meaning |
+  | <color:#0284C7>━━</color> | Power readings |
+  | <color:#D97706>━━</color> | Calculated values and database totals |
+  | <color:#DB2777>┅┅</color> | Buttons, display messages and backlight control |
+  | <color:#059669>━━</color> | PostgreSQL reads and writes |
+  Dashed routes depend on Cargo features.
 endlegend
-
-package "Inputs" #E0F2FE {
-  component "PowerMeterAgent\nor MockPowerMeterAgent" as PowerMeter
-  component "TerminalCommandHandler" as TerminalButtons
-  component "GpioButtonHandler" as GpioButtons
-  component "HTTP routes" as HttpRoutes
-}
-
-package "Calculators" #FEF3C7 {
-  component "AverageAgent" as Average
-  component "AccumalatorAgent" as Accumulator
-  component "CostAgent" as Cost
-}
-
-package "Exports and persistence" #DCFCE7 {
-  component "CSVExporterAgent" as CSV
-  component "MQTTExporterAgent" as MQTT
-  component "DatabaseExporter" as DatabaseWriter
-  database "PostgreSQL" as PostgreSQL
-  component "DatabaseReaderAgent" as DatabaseReader
-}
-
-package "Presentation and API" #FCE7F3 {
-  component "Screen actors\nMock · FTDI · Raspberry Pi" as Screens
-  component "ScreenWatchDogAgent" as Watchdog
-  component "HttpStateAgent" as HttpState
-}
-
-PowerMeter --> Average : PowerReading
-PowerMeter --> Accumulator : PowerReading
-PowerMeter ..> CSV : PowerReading\n[csv]
-PowerMeter ..> MQTT : PowerReading\n[mqtt]
-PowerMeter ..> DatabaseWriter : PowerReading\n[database]
-PowerMeter ..> Screens : PowerReading\n[screen feature]
-PowerMeter ..> HttpState : PowerReading\n[http]
-
-Average ..> Screens : AveragePowerUpdate\n[screen feature]
-Average ..> HttpState : AveragePowerUpdate\n[http]
-
-Accumulator --> Cost : AccumulatedEnergyUpdate
-Accumulator ..> Screens : AccumulatedEnergyUpdate\n[screen feature]
-Accumulator ..> MQTT : AccumulatedEnergyUpdate\n[mqtt]
-Accumulator ..> HttpState : AccumulatedEnergyUpdate\n[http]
-
-DatabaseReader --> Cost : monthly / yearly energy
-DatabaseReader ..> Screens : monthly / yearly energy\n[database + screen feature]
-Cost ..> Screens : CostUpdate\n[screen feature]
-Cost ..> HttpState : CostUpdate\n[http]
-
-TerminalButtons ..> Screens : ButtonPressed\n[terminal-buttons + screen feature]
-TerminalButtons ..> Watchdog : ButtonPressed\n[terminal-buttons + pir]
-GpioButtons ..> Screens : ButtonPressed\n[pi-buttons + screen feature]
-GpioButtons ..> Watchdog : ButtonPressed\n[pi-buttons + pir]
-HttpRoutes ..> Screens : ButtonPressed / ScreenUpdate\n[http + screen feature]
-Watchdog ..> Screens : backlight commands\n[pir + screen feature]
-
-DatabaseWriter --> PostgreSQL : insert readings
-PostgreSQL --> DatabaseReader : query totals
-
-note right of Screens
-  The enabled screen addresses are also
-  the targets for terminal/GPIO buttons,
-  HTTP display commands, cost updates,
-  and database summary subscriptions.
-end note
 
 @enduml
