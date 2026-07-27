@@ -17,6 +17,8 @@ use crate::agents::inputs::mock_power_meter_agent::MockPowerMeterAgent;
 use crate::agents::inputs::power_meter_agent::PowerMeterAgent;
 #[cfg(feature = "ftdi-screen")]
 use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAgent};
+#[cfg(any(feature = "mock-screen", feature = "pi-screen"))]
+use crate::agents::screen::screen_agent::StandardScreenAgent;
 #[cfg(feature = "pir")]
 use crate::agents::screen::screen_watchdog::ScreenWatchDogAgent;
 #[cfg(feature = "pi-screen")]
@@ -60,8 +62,7 @@ use crate::{
     configs::get_database_reader_agent_config,
 };
 use crate::{
-    agents::screen::{screen_agent::ScreenAgent, screens::mock_screen::MockScreen},
-    configs::get_mock_screen_agent_config,
+    agents::screen::screens::mock_screen::MockScreen, configs::get_mock_screen_agent_config,
 };
 use crate::{
     agents::{
@@ -135,11 +136,7 @@ pub async fn setup_agents() {
     #[cfg(feature = "pi-screen")]
     match postmaster::register_agent!(
         PiScreen,
-        ScreenAgent<
-            LiquidCrystalScreen<OutputPin>,
-            { liquid_crystal_screen::SCREEN_WIDTH as usize },
-            { liquid_crystal_screen::SCREEN_HEIGHT },
-        >,
+        StandardScreenAgent<LiquidCrystalScreen<OutputPin>>,
         get_pi_screen_config().await.unwrap(),
         QUEUE_SIZE
     ) {
@@ -166,11 +163,7 @@ pub async fn setup_agents() {
     #[cfg(feature = "mock-screen")]
     match postmaster::register_agent!(
         MockScreen,
-        ScreenAgent<
-            MockScreen,
-            { mock_screen::SCREEN_WIDTH },
-            { mock_screen::SCREEN_HEIGHT },
-        >,
+        StandardScreenAgent<MockScreen>,
         get_mock_screen_agent_config().await,
         QUEUE_SIZE
     ) {

@@ -17,7 +17,6 @@ use crate::{
         },
         screen::{
             self,
-            screen_message::ScreenMessage,
             screens::liquid_crystal_screen,
             ui_display::{BacklightState, ScreenData, ScreenParamaters, UIDisplay},
         },
@@ -37,53 +36,19 @@ pub struct Config<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT:
     pub listeners: Vec<Addresses>,
 }
 
-#[doc(hidden)]
-pub trait ScreenUpdatePayload<const WIDTH: usize, const HEIGHT: usize> {
-    fn into_screen_update(self) -> Result<ScreenMessage<WIDTH, HEIGHT>, Self>
-    where
-        Self: Sized;
-    fn screen_update(message: ScreenMessage<WIDTH, HEIGHT>) -> Self;
-}
+pub const SCREEN_WIDTH: usize = liquid_crystal_screen::SCREEN_WIDTH as usize;
+pub const SCREEN_HEIGHT: usize = liquid_crystal_screen::SCREEN_HEIGHT;
 
-impl
-    ScreenUpdatePayload<
-        { liquid_crystal_screen::SCREEN_WIDTH as usize },
-        { liquid_crystal_screen::SCREEN_HEIGHT },
-    > for Payloads
-{
-    fn into_screen_update(
-        self,
-    ) -> Result<
-        ScreenMessage<
-            { liquid_crystal_screen::SCREEN_WIDTH as usize },
-            { liquid_crystal_screen::SCREEN_HEIGHT },
-        >,
-        Self,
-    > {
-        match self {
-            Self::ScreenUpdate(message) => Ok(message),
-            payload => Err(payload),
-        }
-    }
+pub type StandardScreenAgent<S> = ScreenAgent<S, SCREEN_WIDTH, SCREEN_HEIGHT>;
+pub type StandardScreenConfig<S> = Config<S, SCREEN_WIDTH, SCREEN_HEIGHT>;
 
-    fn screen_update(
-        message: ScreenMessage<
-            { liquid_crystal_screen::SCREEN_WIDTH as usize },
-            { liquid_crystal_screen::SCREEN_HEIGHT },
-        >,
-    ) -> Self {
-        Self::ScreenUpdate(message)
-    }
-}
-
-impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> Agent
-    for ScreenAgent<S, WIDTH, HEIGHT>
+impl<S> Agent for ScreenAgent<S, SCREEN_WIDTH, SCREEN_HEIGHT>
 where
-    Payloads: ScreenUpdatePayload<WIDTH, HEIGHT>,
+    S: UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT>,
 {
     type Address = Addresses;
     type Message = postmaster::Message;
-    type Config = Config<S, WIDTH, HEIGHT>;
+    type Config = StandardScreenConfig<S>;
 
     async fn create(address: Self::Address, config: Self::Config) -> Self {
         let screen_paramaters = ScreenParamaters {
@@ -104,14 +69,10 @@ where
                 .recv()
                 .await
                 .expect("ScreenAgent inbox closed; agent can no longer receive updates");
-            let payload = match received_message.payload.into_screen_update() {
-                Ok(message) => {
+            match received_message.payload {
+                Payloads::ScreenUpdate(message) => {
                     self.update_display(ScreenData::Message(message)).await;
-                    continue;
                 }
-                Err(payload) => payload,
-            };
-            match payload {
                 Payloads::ButtonPressed(button) => {
                     self.handle_button_press(button).await;
                 }
@@ -130,7 +91,7 @@ where
                 Payloads::CostUpdate(message) => {
                     self.handle_cost_update(message).await;
                 }
-                _ => {
+                payload => {
                     warn!(?payload, "ScreenAgent received an unknown message");
                 }
             }
@@ -138,20 +99,18 @@ where
     }
 }
 
-impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
-    ScreenAgent<S, WIDTH, HEIGHT>
+impl<S> ScreenAgent<S, SCREEN_WIDTH, SCREEN_HEIGHT>
 where
-    Payloads: ScreenUpdatePayload<WIDTH, HEIGHT>,
+    S: UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT>,
 {
-    async fn update_display(&mut self, screen_data: ScreenData<WIDTH, HEIGHT>) {
+    async fn update_display(&mut self, screen_data: ScreenData<SCREEN_WIDTH, SCREEN_HEIGHT>) {
         let update = (!self.listeners.is_empty()).then(|| screen_data.to_screen_message());
 
         self.screen.update_display(screen_data).await;
 
         if let Some(update) = update {
             for listener in &self.listeners {
-                let payload =
-                    <Payloads as ScreenUpdatePayload<WIDTH, HEIGHT>>::screen_update(update.clone());
+                let payload = Payloads::ScreenUpdate(update.clone());
                 if let Err(error) = postmaster::send(*listener, self._address, payload).await {
                     warn!(?listener, ?error, "Failed to notify screen listener");
                 }

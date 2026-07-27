@@ -10,12 +10,9 @@ use crate::agents::Addresses;
 use crate::agents::screen::screen_agent;
 use crate::agents::screen::screen_watchdog;
 use crate::agents::screen::screens::liquid_crystal_screen::Config;
-use crate::agents::screen::screens::{
-    liquid_crystal_screen,
-    mock_screen::{self, MockScreen},
-};
 #[cfg(feature = "pi-screen")]
-use crate::agents::screen::{self, screens::liquid_crystal_screen::LiquidCrystalScreen};
+use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
+use crate::agents::screen::screens::{liquid_crystal_screen, mock_screen::MockScreen};
 
 pub fn get_screen_listeners() -> Vec<Addresses> {
     vec![
@@ -24,8 +21,7 @@ pub fn get_screen_listeners() -> Vec<Addresses> {
     ]
 }
 
-pub async fn get_mock_screen_agent_config()
--> screen_agent::Config<MockScreen, { mock_screen::SCREEN_WIDTH }, { mock_screen::SCREEN_HEIGHT }> {
+pub async fn get_mock_screen_agent_config() -> screen_agent::StandardScreenConfig<MockScreen> {
     let screen = MockScreen::new().await;
     screen_agent::Config {
         screen,
@@ -34,14 +30,8 @@ pub async fn get_mock_screen_agent_config()
 }
 
 #[cfg(feature = "pi-screen")]
-pub async fn get_pi_screen_config() -> Result<
-    screen_agent::Config<
-        LiquidCrystalScreen<OutputPin>,
-        { liquid_crystal_screen::SCREEN_WIDTH as usize },
-        { liquid_crystal_screen::SCREEN_HEIGHT },
-    >,
-    Error,
-> {
+pub async fn get_pi_screen_config()
+-> Result<screen_agent::StandardScreenConfig<LiquidCrystalScreen<OutputPin>>, Error> {
     use rpi_pal::gpio::Gpio;
     #[derive(Debug, serde::Deserialize)]
     struct GpioScreenConfig {

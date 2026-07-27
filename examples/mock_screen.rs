@@ -2,8 +2,8 @@ use home_power_monitor::agents::{
     Addresses,
     inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
     screen::{
-        screen_agent::{Config, ScreenAgent},
-        screens::mock_screen::{MockScreen, SCREEN_HEIGHT, SCREEN_WIDTH},
+        screen_agent::{StandardScreenAgent, StandardScreenConfig},
+        screens::mock_screen::MockScreen,
     },
 };
 use home_power_monitor::agents::{Payloads, inputs::power_meter_agent::PowerReading};
@@ -31,8 +31,8 @@ async fn main() {
     let screen = MockScreen::new().await;
     postmaster::register_agent!(
         MockScreen,
-        ScreenAgent<MockScreen, SCREEN_WIDTH, SCREEN_HEIGHT>,
-        Config {
+        StandardScreenAgent<MockScreen>,
+        StandardScreenConfig {
             screen,
             listeners: get_screen_listeners(),
         }
