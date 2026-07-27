@@ -21,6 +21,8 @@ use crate::agents::screen::ftdi_screen_agent::{Config, FtdiMessage, FtdiScreenAg
 use crate::agents::screen::screen_watchdog::ScreenWatchDogAgent;
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
+#[cfg(feature = "mock-screen")]
+use crate::agents::screen::screens::mock_screen;
 #[cfg(feature = "ftdi-screen")]
 use crate::agents::screen::screens::sync_ftdi_screen::FtdiScreen;
 use crate::agents::screen::ui_display::UIDisplay;
@@ -132,7 +134,11 @@ pub async fn setup_agents() {
     #[cfg(feature = "pi-screen")]
     match postmaster::register_agent!(
         PiScreen,
-        ScreenAgent<LiquidCrystalScreen<OutputPin>>,
+        ScreenAgent<
+            LiquidCrystalScreen<OutputPin>,
+            { liquid_crystal_screen::SCREEN_WIDTH as usize },
+            { liquid_crystal_screen::SCREEN_HEIGHT },
+        >,
         get_pi_screen_config().await.unwrap(),
         QUEUE_SIZE
     ) {
@@ -159,7 +165,11 @@ pub async fn setup_agents() {
     #[cfg(feature = "mock-screen")]
     match postmaster::register_agent!(
         MockScreen,
-        ScreenAgent<MockScreen>,
+        ScreenAgent<
+            MockScreen,
+            { mock_screen::SCREEN_WIDTH },
+            { mock_screen::SCREEN_HEIGHT },
+        >,
         get_mock_screen_agent_config().await,
         QUEUE_SIZE
     ) {

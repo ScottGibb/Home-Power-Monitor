@@ -1,4 +1,9 @@
-use serde::{Deserialize, Serialize};
+//! HTTP response types.
+//!
+//! Display messages use
+//! [`ScreenMessage`](crate::agents::screen::screen_message::ScreenMessage).
+
+use serde::Serialize;
 
 #[derive(Serialize)]
 pub struct PowerResponse {
@@ -15,11 +20,9 @@ pub struct CostResponse {
     pub gbp: String,
 }
 
-#[derive(Deserialize, Serialize)]
-#[serde(tag = "type", rename_all = "kebab-case")]
-pub enum DisplayRequest {
-    Custom { title: String, content: String },
-    Error { message: String },
+#[derive(Serialize)]
+pub struct ErrorResponse {
+    pub error: String,
 }
 
 #[derive(Serialize)]

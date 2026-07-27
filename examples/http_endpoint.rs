@@ -1,17 +1,6 @@
-//! Manual HTTP API smoke test.
-//!
-//! Start the monitor with the `http` feature enabled, then run:
-//!
-//! ```sh
-//! cargo run --example http_endpoint
-//! ```
-//!
-//! After checking the read-only routes, the example waits one second and presses the
-//! configured screen's `next-screen` button through the HTTP API.
-
 use std::{net::SocketAddr, time::Duration};
 
-use home_power_monitor::agents::http_agent::{HttpConfig, types::DisplayRequest};
+use home_power_monitor::agents::{http_agent::HttpConfig, screen::screen_message::ScreenMessage};
 use reqwest::Client;
 
 const ENDPOINTS: &[&str] = &[
@@ -62,27 +51,18 @@ async fn main() {
     post_display(
         &client,
         &address,
-        DisplayRequest::Custom {
-            title: "HTTP test".to_string(),
-            content: "Custom message".to_string(),
-        },
+        ScreenMessage::builder()
+            .title("HTTP test")
+            .content(["Custom message"])
+            .build()
+            .expect("example display message should fit"),
     )
     .await;
 
-    println!("Waiting three seconds before sending an error message...");
-    tokio::time::sleep(Duration::from_secs(3)).await;
-
-    post_display(
-        &client,
-        &address,
-        DisplayRequest::Error {
-            message: "HTTP test error".to_string(),
-        },
-    )
-    .await;
+    get_display(&client, &address).await;
 }
 
-async fn post_display(client: &Client, address: &str, request: DisplayRequest) {
+async fn post_display(client: &Client, address: &str, request: ScreenMessage) {
     let url = format!("http://{address}/api/v1/display");
     println!("POST {url}");
     let response = client
@@ -92,4 +72,20 @@ async fn post_display(client: &Client, address: &str, request: DisplayRequest) {
         .await
         .expect("Display update request should succeed");
     println!("{}\n", response.status());
+}
+
+async fn get_display(client: &Client, address: &str) {
+    let url = format!("http://{address}/api/v1/display");
+    println!("GET {url}");
+    let response = client
+        .get(url)
+        .send()
+        .await
+        .expect("Display GET request should succeed");
+    let status = response.status();
+    let body = response
+        .text()
+        .await
+        .expect("Display GET response body should be readable");
+    println!("{status}\n{body}\n");
 }

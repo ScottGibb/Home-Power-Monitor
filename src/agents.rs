@@ -14,8 +14,11 @@ use crate::agents::{
         buttons::Button, database_reader_agent::DatabaseReaderMessage,
         power_meter_agent::PowerReading,
     },
-    screen::{screen_watchdog::TimerMessage, ui_display::ScreenMessage},
+    screen::{screen_message::ScreenMessage, screen_watchdog::TimerMessage},
 };
+
+const SCREEN_WIDTH: usize = 16;
+const SCREEN_HEIGHT: usize = 2;
 
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
@@ -23,7 +26,7 @@ use crate::agents::{
 pub enum Payloads {
     ButtonPressed(Button),
     PowerReading(PowerReading),
-    ScreenUpdate(ScreenMessage),
+    ScreenUpdate(ScreenMessage<SCREEN_WIDTH, SCREEN_HEIGHT>),
     AveragePowerUpdate(Power),
     AccumalatedEnergyUpdate(AccumulatedEnergyUpdate),
     DatabaseReader(DatabaseReaderMessage),

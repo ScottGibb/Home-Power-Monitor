@@ -2,6 +2,7 @@ use axum::{extract::State, http::StatusCode, response::Json};
 use jsy_mk_194_rs::units::{kilowatt_hour, watt};
 use tracing::warn;
 
+use crate::agents::screen::screen_message::ScreenMessage;
 use crate::metadata;
 
 use super::{
@@ -79,9 +80,16 @@ pub(super) async fn cost_today(
     }))
 }
 
-pub(super) async fn display_status() -> StatusCode {
-    warn!("Display status requested, but the endpoint is not implemented");
-    StatusCode::NOT_IMPLEMENTED
+pub(super) async fn display_status(
+    State(state): State<HttpState>,
+) -> Result<Json<ScreenMessage>, StatusCode> {
+    let snapshot = state.snapshot().await;
+    let display = snapshot.display.ok_or_else(|| {
+        warn!("Display requested before a display message is available");
+        StatusCode::SERVICE_UNAVAILABLE
+    })?;
+
+    Ok(Json(display))
 }
 
 pub(super) async fn version() -> Json<VersionResponse> {

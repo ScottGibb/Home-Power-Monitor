@@ -12,6 +12,7 @@ use crate::{
         Addresses, Payloads,
         calculators::{accumalator_agent::AccumulatedEnergyUpdate, cost_agent::CostMessage},
         inputs::power_meter_agent::PowerReading,
+        screen::screen_message::ScreenMessage,
     },
     postmaster,
 };
@@ -35,6 +36,7 @@ pub struct HttpSnapshot {
     pub average_power: Option<Power>,
     pub energy_today: Option<AccumulatedEnergyUpdate>,
     pub cost_today: Option<rust_decimal::Decimal>,
+    pub display: Option<ScreenMessage>,
 }
 
 pub struct Config {
@@ -72,6 +74,7 @@ impl Agent for HttpStateAgent {
                 | Payloads::CostUpdate(CostMessage::DailyCostUpdate(cost)) => {
                     snapshot.cost_today = Some(cost);
                 }
+                Payloads::ScreenUpdate(display) => snapshot.display = Some(display),
                 payload => warn!(?payload, "HttpStateAgent received an unexpected message"),
             }
         }

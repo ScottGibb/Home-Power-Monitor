@@ -11,6 +11,9 @@ pub struct FtdiScreen {
     screen: LiquidCrystalScreen<OutputPin<Device>>,
 }
 
+pub const SCREEN_WIDTH: usize = 16;
+pub const SCREEN_HEIGHT: usize = 2;
+
 impl FtdiScreen {
     pub async fn new(config: Config<OutputPin<Device>>) -> Self {
         Self {
@@ -21,8 +24,8 @@ impl FtdiScreen {
     }
 }
 
-impl UIDisplay for FtdiScreen {
-    async fn update_display(&mut self, screen_data: ScreenData) {
+impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreen {
+    async fn update_display(&mut self, screen_data: ScreenData<SCREEN_WIDTH, SCREEN_HEIGHT>) {
         self.screen.update_display(screen_data).await;
     }
 
@@ -36,7 +39,7 @@ impl UIDisplay for FtdiScreen {
         Ok(())
     }
 
-    fn get_current_screen(&self) -> ScreenData {
+    fn get_current_screen(&self) -> ScreenData<SCREEN_WIDTH, SCREEN_HEIGHT> {
         self.screen.get_current_screen()
     }
 

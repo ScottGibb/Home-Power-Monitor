@@ -42,10 +42,12 @@ The API separates snapshot reads from commands sent into the actor system:
 | `GET` | `/api/v1/energy/today` | Return today's accumulated energy | `200 OK` with `{ "kwh": ... }` |
 | `GET` | `/api/v1/energy/lifetime` | Return lifetime accumulated energy | `200 OK` with `{ "kwh": ... }` |
 | `GET` | `/api/v1/cost/today` | Return today's cost in pounds sterling | `200 OK` with `{ "gbp": "..." }` |
-| `GET` | `/api/v1/display` | Placeholder for reading display state | `501 Not Implemented` |
-| `POST` | `/api/v1/display` | Send a custom or error message to each screen | `202 Accepted` |
+| `GET` | `/api/v1/display` | Read the last display message accepted over HTTP | `200 OK` |
+| `POST` | `/api/v1/display` | Send a titled message to each screen | `202 Accepted` |
 | `POST` | `/api/v1/buttons/{button}` | Send a screen-navigation or backlight command | `202 Accepted` |
 
-The data GET routes return `503 Service Unavailable` until their corresponding snapshot value is available. The POST routes also return `503` when no screen receiver is configured or when delivery to a receiver fails. `202 Accepted` means the command was queued for the screen actor; it does not mean the physical display has already finished rendering it.
+The data GET routes return `503 Service Unavailable` until their corresponding snapshot value is available. This includes the display route before a display message has been accepted over HTTP. The POST routes also return `503` when no screen receiver is configured or when delivery to a receiver fails. `202 Accepted` means the command was queued for the screen actor; it does not mean the physical display has already finished rendering it.
 
-The manual Rust client in [`examples/http_endpoint.rs`](./examples/http_endpoint.rs) exercises the GET routes, button command, custom display message, and error display message against a running instance.
+Malformed display JSON, including messages that exceed the configured screen dimensions, returns `400 Bad Request` with a JSON `error` description.
+
+The manual Rust client in [`examples/http_endpoint.rs`](./examples/http_endpoint.rs) exercises the GET routes, button command, and display message against a running instance.

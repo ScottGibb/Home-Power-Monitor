@@ -7,13 +7,13 @@ use liquid_crystal::{
 use tracing::{trace, warn};
 
 use crate::agents::screen::{
+    screen_message::ScreenMessage,
     screens::delays::AsyncDelay,
-    ui_display::{BacklightState, Error, ScreenData, ScreenMessage, UIDisplay},
-    utils::update_screen_buffer,
+    ui_display::{BacklightState, Error, ScreenData, UIDisplay},
 };
 
-const SCREEN_WIDTH: u8 = 16;
-const SCREEN_HEIGHT: usize = 2;
+pub const SCREEN_WIDTH: u8 = 16;
+pub const SCREEN_HEIGHT: usize = 2;
 
 pub type LcdInterface<T> = Parallel<T, T, T, T, T, T, T>;
 
@@ -21,7 +21,7 @@ pub struct LiquidCrystalScreen<T>
 where
     T: OutputPin,
 {
-    current_screen: ScreenData,
+    current_screen: ScreenData<{ SCREEN_WIDTH as usize }, SCREEN_HEIGHT>,
     interface: LcdInterface<T>,
     backlight: T,
     backlight_state: BacklightState,
@@ -53,10 +53,13 @@ where
         );
 
         let mut screen = Self {
-            current_screen: ScreenData::Message(ScreenMessage::Custom {
-                title: "Initializing...".to_string(),
-                content: "".to_string(),
-            }),
+            current_screen: ScreenData::Message(
+                ScreenMessage::builder()
+                    .title("Initializing...")
+                    .content([""])
+                    .build()
+                    .expect("initialization message must fit the display"),
+            ),
             interface,
             screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
             prev_screen_buffer: [[' '; SCREEN_WIDTH as usize]; SCREEN_HEIGHT],
@@ -67,22 +70,28 @@ where
         screen.initialize_display().await?;
         // Show initialization message
         screen
-            .update_display(ScreenData::Message(ScreenMessage::Custom {
-                title: "Initializing...".to_string(),
-                content: "".to_string(),
-            }))
+            .update_display(ScreenData::Message(
+                ScreenMessage::builder()
+                    .title("Initializing...")
+                    .content([""])
+                    .build()
+                    .expect("initialization message must fit the display"),
+            ))
             .await;
 
         Ok(screen)
     }
 }
 
-impl<T> UIDisplay for LiquidCrystalScreen<T>
+impl<T> UIDisplay<{ SCREEN_WIDTH as usize }, SCREEN_HEIGHT> for LiquidCrystalScreen<T>
 where
     T: OutputPin,
 {
-    async fn update_display(&mut self, screen_data: ScreenData) {
-        update_screen_buffer(&screen_data, &mut self.screen_buffer);
+    async fn update_display(
+        &mut self,
+        screen_data: ScreenData<{ SCREEN_WIDTH as usize }, SCREEN_HEIGHT>,
+    ) {
+        screen_data.update_screen_buffer(&mut self.screen_buffer);
         if self.screen_buffer != self.prev_screen_buffer {
             self.write_to_screen_buffer().await;
             self.prev_screen_buffer = self.screen_buffer;
@@ -90,7 +99,7 @@ where
         self.current_screen = screen_data;
     }
 
-    fn get_current_screen(&self) -> ScreenData {
+    fn get_current_screen(&self) -> ScreenData<{ SCREEN_WIDTH as usize }, SCREEN_HEIGHT> {
         self.current_screen.clone()
     }
 

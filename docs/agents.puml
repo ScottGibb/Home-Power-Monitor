@@ -73,12 +73,14 @@ package "DATABASE FEEDBACK" #F0FDF4 {
 package "DISPLAY CONTROLS" #FDF2F8 {
   component "<b>Buttons</b>\nTerminal / GPIO" as Buttons
   component "<b>HTTP routes</b>\ndisplay commands" as HttpRoutes
+  component "<b>HttpStateAgent</b>\nlast HTTP display message" as HttpDisplayState
   component "<b>ScreenWatchDogAgent</b>\nPIR / backlight" as Watchdog
   component "<b>Screen actors</b>\nMock · FTDI · Raspberry Pi" as ControlScreens
 
   Buttons -right[COMMAND,dashed]-> Watchdog
   Buttons -right[COMMAND,dashed]-> ControlScreens
   HttpRoutes -right[COMMAND,dashed]-> ControlScreens
+  HttpRoutes -down[COMMAND,dashed]-> HttpDisplayState : ScreenUpdate
   Watchdog -right[COMMAND,dashed]-> ControlScreens
 }
 

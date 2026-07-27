@@ -3,7 +3,7 @@ use home_power_monitor::agents::{
     inputs::buttons::terminal_command_agent::{TerminalButtonConfig, TerminalCommandHandler},
     screen::{
         screen_agent::{Config, ScreenAgent},
-        screens::mock_screen::MockScreen,
+        screens::mock_screen::{MockScreen, SCREEN_HEIGHT, SCREEN_WIDTH},
     },
 };
 use home_power_monitor::agents::{Payloads, inputs::power_meter_agent::PowerReading};
@@ -28,7 +28,12 @@ async fn main() {
     tokio::spawn(agent.button_task());
 
     let screen = MockScreen::new().await;
-    postmaster::register_agent!(MockScreen, ScreenAgent<MockScreen>, Config { screen }).unwrap();
+    postmaster::register_agent!(
+        MockScreen,
+        ScreenAgent<MockScreen, SCREEN_WIDTH, SCREEN_HEIGHT>,
+        Config { screen }
+    )
+    .unwrap();
     let mut active_power_w = 0.0_f32;
     loop {
         active_power_w = (active_power_w + 10.0) % 3000.0;

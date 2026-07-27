@@ -20,14 +20,15 @@ use crate::{
             buttons::Button,
             database_reader_agent::{DatabaseReaderMessage, Topic},
         },
-        screen::ui_display::{
-            BacklightState, Error, ScreenData, ScreenMessage, ScreenParamaters, UIDisplay,
+        screen::{
+            screen_message::ScreenMessage,
+            ui_display::{BacklightState, Error, ScreenData, ScreenParamaters, UIDisplay},
         },
     },
     database::database_reader::DatabaseReader,
 };
 
-pub const SCREEN_WIDTH: u8 = 16;
+pub const SCREEN_WIDTH: usize = 16;
 pub const SCREEN_HEIGHT: usize = 2;
 
 /// Due to the FTDI library's synchronous nature and the LiquidCrystal library's design, this screen implementation is not async thread safe.
@@ -62,10 +63,13 @@ impl Agent for FtdiScreenAgent {
         Self {
             _address: address,
             paramaters: screen_paramaters,
-            current_screen: ScreenData::Message(ScreenMessage::Custom {
-                title: "Initializing...".to_string(),
-                content: "".to_string(),
-            }),
+            current_screen: ScreenData::Message(
+                ScreenMessage::builder()
+                    .title("Initializing...")
+                    .content([""])
+                    .build()
+                    .expect("initialization message must fit the display"),
+            ),
             screen_tx: config.screen_tx,
             backlight_state: BacklightState::Off,
         }
@@ -209,7 +213,7 @@ impl Agent for FtdiScreenAgent {
     }
 }
 
-impl UIDisplay for FtdiScreenAgent {
+impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreenAgent {
     async fn update_display(&mut self, screen_data: ScreenData) {
         let message = FtdiMessage::UpdateDisplay(screen_data.clone());
         match self.screen_tx.send(message).await {

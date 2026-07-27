@@ -2,15 +2,15 @@ use jsy_mk_194_rs::units::{kilowatt, kilowatt_hour, watt};
 use tracing::info;
 
 use crate::agents::screen::{
-    ui_display::{BacklightState, Error, ScreenData, ScreenMessage, UIDisplay},
-    utils::update_screen_buffer,
+    screen_message::ScreenMessage,
+    ui_display::{BacklightState, Error, ScreenData, UIDisplay},
 };
 use std::io::{self, Write};
 
-const SCREEN_WIDTH: usize = 20;
-const SCREEN_HEIGHT: usize = 2;
+pub const SCREEN_WIDTH: usize = 16;
+pub const SCREEN_HEIGHT: usize = 2;
 pub struct MockScreen {
-    current_screen: ScreenData,
+    current_screen: ScreenData<SCREEN_WIDTH, SCREEN_HEIGHT>,
     terminal_initialized: bool,
     screen_buffer: [[char; SCREEN_WIDTH]; SCREEN_HEIGHT],
 }
@@ -18,14 +18,22 @@ pub struct MockScreen {
 impl MockScreen {
     pub async fn new() -> Self {
         let mut screen = Self {
-            current_screen: ScreenData::Message(ScreenMessage::Error("No data yet".to_string())),
+            current_screen: ScreenData::Message(
+                ScreenMessage::error_builder()
+                    .content(["No data yet"])
+                    .build()
+                    .expect("default error message must fit the display"),
+            ),
             terminal_initialized: false,
             screen_buffer: [[' '; SCREEN_WIDTH]; SCREEN_HEIGHT],
         };
         screen
-            .update_display(ScreenData::Message(ScreenMessage::Error(
-                "No data yet".to_string(),
-            )))
+            .update_display(ScreenData::Message(
+                ScreenMessage::error_builder()
+                    .content(["No data yet"])
+                    .build()
+                    .expect("default error message must fit the display"),
+            ))
             .await;
         screen
     }
@@ -39,14 +47,14 @@ impl Drop for MockScreen {
     }
 }
 
-impl UIDisplay for MockScreen {
-    async fn update_display(&mut self, screen_data: ScreenData) -> () {
-        update_screen_buffer(&screen_data, &mut self.screen_buffer);
+impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for MockScreen {
+    async fn update_display(&mut self, screen_data: ScreenData<SCREEN_WIDTH, SCREEN_HEIGHT>) -> () {
+        screen_data.update_screen_buffer(&mut self.screen_buffer);
         self.write_to_screen_buffer();
         self.current_screen = screen_data;
     }
 
-    fn get_current_screen(&self) -> ScreenData {
+    fn get_current_screen(&self) -> ScreenData<SCREEN_WIDTH, SCREEN_HEIGHT> {
         self.current_screen.clone()
     }
 

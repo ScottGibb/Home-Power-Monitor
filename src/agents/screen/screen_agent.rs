@@ -17,25 +17,60 @@ use crate::{
         },
         screen::{
             self,
+            screen_message::ScreenMessage,
+            screens::liquid_crystal_screen,
             ui_display::{BacklightState, ScreenData, ScreenParamaters, UIDisplay},
         },
     },
     postmaster,
 };
 
-pub struct ScreenAgent<S: UIDisplay> {
+pub struct ScreenAgent<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> {
     _address: Addresses,
     screen: S,
     screen_paramaters: ScreenParamaters,
 }
 
-pub struct Config<S: UIDisplay> {
+pub struct Config<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> {
     pub screen: S,
 }
-impl<S: UIDisplay> Agent for ScreenAgent<S> {
+
+trait ScreenUpdatePayload<const WIDTH: usize, const HEIGHT: usize> {
+    fn into_screen_update(self) -> Result<ScreenMessage<WIDTH, HEIGHT>, Self>
+    where
+        Self: Sized;
+}
+
+impl
+    ScreenUpdatePayload<
+        { liquid_crystal_screen::SCREEN_WIDTH as usize },
+        { liquid_crystal_screen::SCREEN_HEIGHT },
+    > for Payloads
+{
+    fn into_screen_update(
+        self,
+    ) -> Result<
+        ScreenMessage<
+            { liquid_crystal_screen::SCREEN_WIDTH as usize },
+            { liquid_crystal_screen::SCREEN_HEIGHT },
+        >,
+        Self,
+    > {
+        match self {
+            Self::ScreenUpdate(message) => Ok(message),
+            payload => Err(payload),
+        }
+    }
+}
+
+impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> Agent
+    for ScreenAgent<S, WIDTH, HEIGHT>
+where
+    Payloads: ScreenUpdatePayload<WIDTH, HEIGHT>,
+{
     type Address = Addresses;
     type Message = postmaster::Message;
-    type Config = Config<S>;
+    type Config = Config<S, WIDTH, HEIGHT>;
 
     async fn create(address: Self::Address, config: Self::Config) -> Self {
         let screen_paramaters = ScreenParamaters {
@@ -55,14 +90,18 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                 .recv()
                 .await
                 .expect("ScreenAgent inbox closed; agent can no longer receive updates");
-            match received_message.payload {
-                Payloads::ButtonPressed(button) => {
-                    self.handle_button_press(button).await;
-                }
-                Payloads::ScreenUpdate(message) => {
+            let payload = match received_message.payload.into_screen_update() {
+                Ok(message) => {
                     self.screen
                         .update_display(ScreenData::Message(message))
                         .await;
+                    continue;
+                }
+                Err(payload) => payload,
+            };
+            match payload {
+                Payloads::ButtonPressed(button) => {
+                    self.handle_button_press(button).await;
                 }
                 Payloads::PowerReading(reading) => {
                     self.handle_power_update(reading).await;
@@ -80,14 +119,16 @@ impl<S: UIDisplay> Agent for ScreenAgent<S> {
                     self.handle_cost_update(message).await;
                 }
                 _ => {
-                    warn!(payload = ?received_message.payload, "ScreenAgent received an unknown message");
+                    warn!(?payload, "ScreenAgent received an unknown message");
                 }
             }
         }
     }
 }
 
-impl<S: UIDisplay> ScreenAgent<S> {
+impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
+    ScreenAgent<S, WIDTH, HEIGHT>
+{
     async fn handle_cost_update(&mut self, message: CostMessage) {
         match message {
             CostMessage::DailyCostUpdate(cost) => {

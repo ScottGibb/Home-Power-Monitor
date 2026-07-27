@@ -5,6 +5,8 @@ use embedded_hal::digital::PinState;
 use jsy_mk_194_rs::units::{Energy, Power, kilowatt_hour, watt};
 use rust_decimal::{Decimal, prelude::FromPrimitive};
 
+use super::screen_message::ScreenMessage;
+
 use crate::agents::{Addresses, screen::screen_agent::ScreenAgent};
 #[cfg(feature = "database")]
 use crate::{
@@ -15,9 +17,12 @@ use crate::{
     postmaster,
 };
 
-pub trait UIDisplay {
-    fn update_display(&mut self, screen_data: ScreenData) -> impl std::future::Future<Output = ()>;
-    fn get_current_screen(&self) -> ScreenData;
+pub trait UIDisplay<const WIDTH: usize, const HEIGHT: usize> {
+    fn update_display(
+        &mut self,
+        screen_data: ScreenData<WIDTH, HEIGHT>,
+    ) -> impl std::future::Future<Output = ()>;
+    fn get_current_screen(&self) -> ScreenData<WIDTH, HEIGHT>;
     fn toggle_backlight(&mut self) -> Result<(), Error>;
     fn get_backlight_state(&self) -> Result<BacklightState, Error>;
     fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), Error>;
@@ -29,7 +34,7 @@ pub enum Error {
     BacklightError,
 }
 #[derive(Debug, Clone, PartialEq)]
-pub enum ScreenData {
+pub enum ScreenData<const WIDTH: usize = 16, const HEIGHT: usize = 2> {
     // The current running average of power being used
     Average(Power),
     // The current instantaneous power being used
@@ -46,19 +51,55 @@ pub enum ScreenData {
     Yearly(Energy),
     // The total cost for the year
     YearlyCost(Decimal),
-    Message(ScreenMessage),
+    Message(ScreenMessage<WIDTH, HEIGHT>),
+}
+
+impl<const WIDTH: usize, const HEIGHT: usize> ScreenData<WIDTH, HEIGHT> {
+    /// Renders this screen state into a display-sized character buffer.
+    pub fn update_screen_buffer(&self, buffer: &mut [[char; WIDTH]; HEIGHT]) {
+        let (title, content) = match self {
+            Self::Average(power) => ("Avg Power (W)", format!("{:.2}", power.get::<watt>())),
+            Self::Instantaneous(power) => ("Inst Power (W)", format!("{:.2}", power.get::<watt>())),
+            Self::DailyEnergy(energy) => (
+                "Daily (kWh)",
+                format!("{:.3}", energy.get::<kilowatt_hour>()),
+            ),
+            Self::DailyCost(cost) => ("Daily (£)", format!("{cost:.2}")),
+            Self::Monthly(energy) => (
+                "Monthly (kWh)",
+                format!("{:.3}", energy.get::<kilowatt_hour>()),
+            ),
+            Self::MonthlyCost(cost) => ("Monthly (£)", format!("{cost:.2}")),
+            Self::Yearly(energy) => (
+                "Yearly (kWh)",
+                format!("{:.3}", energy.get::<kilowatt_hour>()),
+            ),
+            Self::YearlyCost(cost) => ("Yearly (£)", format!("{cost:.2}")),
+            Self::Message(message) => {
+                *buffer = *message.buffer();
+                return;
+            }
+        };
+
+        let message = ScreenMessage::builder()
+            .title(title)
+            .content([content])
+            .build()
+            .or_else(|error| {
+                ScreenMessage::error_builder()
+                    .content([error.name()])
+                    .build()
+            })
+            .expect("screen error message must fit the configured display");
+
+        *buffer = *message.buffer();
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum BacklightState {
     On,
     Off,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub enum ScreenMessage {
-    Custom { title: String, content: String },
-    Error(String),
 }
 
 pub struct ScreenParamaters {
@@ -94,7 +135,10 @@ impl Default for ScreenParamaters {
 }
 
 impl ScreenParamaters {
-    pub async fn next(&self, current_screen: ScreenData) -> ScreenData {
+    pub async fn next<const WIDTH: usize, const HEIGHT: usize>(
+        &self,
+        current_screen: ScreenData<WIDTH, HEIGHT>,
+    ) -> ScreenData<WIDTH, HEIGHT> {
         let new_screen = match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
             ScreenData::Average(_) => ScreenData::DailyEnergy(self.daily_energy),
@@ -111,7 +155,10 @@ impl ScreenParamaters {
         new_screen
     }
 
-    pub async fn previous(&self, current_screen: ScreenData) -> ScreenData {
+    pub async fn previous<const WIDTH: usize, const HEIGHT: usize>(
+        &self,
+        current_screen: ScreenData<WIDTH, HEIGHT>,
+    ) -> ScreenData<WIDTH, HEIGHT> {
         let new_screen = match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::YearlyCost(self.yearly_cost),
             ScreenData::Average(_) => ScreenData::Instantaneous(self.current_power),
@@ -130,7 +177,10 @@ impl ScreenParamaters {
     }
 
     #[cfg(feature = "database")]
-    async fn update_screen_refresh_rate(&self, screen: &ScreenData) {
+    async fn update_screen_refresh_rate<const WIDTH: usize, const HEIGHT: usize>(
+        &self,
+        screen: &ScreenData<WIDTH, HEIGHT>,
+    ) {
         const MONTHLY_UPDATE_INTERVAL: Duration = Duration::from_secs(2);
         const YEARLY_UPDATE_INTERVAL: Duration = Duration::from_secs(4);
         const DEFAULT_UPDATE_INTERVAL: Duration = Duration::from_hours(8);
