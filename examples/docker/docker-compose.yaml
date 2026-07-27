@@ -52,9 +52,14 @@ services:
       target: prod
       args:
         # Add any build features here if needed
-        FEATURES: "pi-buttons pi-screen mqtt database"
+        FEATURES: "pi-buttons pi-screen mqtt database http"
     env_file:
       - ../../.env
+    environment:
+      HTTP_BIND_ADDRESS: 0.0.0.0
+      HTTP_PORT: ${HTTP_PORT:-3000}
+    ports:
+      - "${HTTP_PORT:-3000}:${HTTP_PORT:-3000}"
     depends_on:
       postgres:
         condition: service_healthy
