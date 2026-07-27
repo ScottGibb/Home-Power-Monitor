@@ -29,16 +29,20 @@ pub struct ScreenAgent<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HE
     _address: Addresses,
     screen: S,
     screen_paramaters: ScreenParamaters,
+    listeners: Vec<Addresses>,
 }
 
 pub struct Config<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> {
     pub screen: S,
+    pub listeners: Vec<Addresses>,
 }
 
-trait ScreenUpdatePayload<const WIDTH: usize, const HEIGHT: usize> {
+#[doc(hidden)]
+pub trait ScreenUpdatePayload<const WIDTH: usize, const HEIGHT: usize> {
     fn into_screen_update(self) -> Result<ScreenMessage<WIDTH, HEIGHT>, Self>
     where
         Self: Sized;
+    fn screen_update(message: ScreenMessage<WIDTH, HEIGHT>) -> Self;
 }
 
 impl
@@ -61,6 +65,15 @@ impl
             payload => Err(payload),
         }
     }
+
+    fn screen_update(
+        message: ScreenMessage<
+            { liquid_crystal_screen::SCREEN_WIDTH as usize },
+            { liquid_crystal_screen::SCREEN_HEIGHT },
+        >,
+    ) -> Self {
+        Self::ScreenUpdate(message)
+    }
 }
 
 impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> Agent
@@ -81,6 +94,7 @@ where
             _address: address,
             screen: config.screen,
             screen_paramaters,
+            listeners: config.listeners,
         }
     }
 
@@ -92,9 +106,7 @@ where
                 .expect("ScreenAgent inbox closed; agent can no longer receive updates");
             let payload = match received_message.payload.into_screen_update() {
                 Ok(message) => {
-                    self.screen
-                        .update_display(ScreenData::Message(message))
-                        .await;
+                    self.update_display(ScreenData::Message(message)).await;
                     continue;
                 }
                 Err(payload) => payload,
@@ -128,40 +140,54 @@ where
 
 impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
     ScreenAgent<S, WIDTH, HEIGHT>
+where
+    Payloads: ScreenUpdatePayload<WIDTH, HEIGHT>,
 {
+    async fn update_display(&mut self, screen_data: ScreenData<WIDTH, HEIGHT>) {
+        let update = (!self.listeners.is_empty()).then(|| screen_data.to_screen_message());
+
+        self.screen.update_display(screen_data).await;
+
+        if let Some(update) = update {
+            for listener in &self.listeners {
+                let payload =
+                    <Payloads as ScreenUpdatePayload<WIDTH, HEIGHT>>::screen_update(update.clone());
+                if let Err(error) = postmaster::send(*listener, self._address, payload).await {
+                    warn!(?listener, ?error, "Failed to notify screen listener");
+                }
+            }
+        }
+    }
+
     async fn handle_cost_update(&mut self, message: CostMessage) {
         match message {
             CostMessage::DailyCostUpdate(cost) => {
                 self.screen_paramaters.daily_cost = cost;
                 if let ScreenData::DailyCost(_) = self.screen.get_current_screen() {
-                    self.screen
-                        .update_display(ScreenData::DailyCost(self.screen_paramaters.daily_cost))
+                    self.update_display(ScreenData::DailyCost(self.screen_paramaters.daily_cost))
                         .await;
                 };
             }
             CostMessage::MonthlyCostUpdate(cost) => {
                 self.screen_paramaters.monthly_cost = cost;
                 if let ScreenData::MonthlyCost(_) = self.screen.get_current_screen() {
-                    self.screen
-                        .update_display(ScreenData::MonthlyCost(
-                            self.screen_paramaters.monthly_cost,
-                        ))
-                        .await;
+                    self.update_display(ScreenData::MonthlyCost(
+                        self.screen_paramaters.monthly_cost,
+                    ))
+                    .await;
                 };
             }
             CostMessage::YearlyCostUpdate(cost) => {
                 self.screen_paramaters.yearly_cost = cost;
                 if let ScreenData::YearlyCost(_) = self.screen.get_current_screen() {
-                    self.screen
-                        .update_display(ScreenData::YearlyCost(self.screen_paramaters.yearly_cost))
+                    self.update_display(ScreenData::YearlyCost(self.screen_paramaters.yearly_cost))
                         .await;
                 };
             }
             CostMessage::AccumulatedCostUpdate(cost) => {
                 self.screen_paramaters.daily_cost = cost;
                 if let ScreenData::DailyCost(_) = self.screen.get_current_screen() {
-                    self.screen
-                        .update_display(ScreenData::DailyCost(self.screen_paramaters.daily_cost))
+                    self.update_display(ScreenData::DailyCost(self.screen_paramaters.daily_cost))
                         .await;
                 };
             }
@@ -173,21 +199,19 @@ impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
                 Topic::Monthly => {
                     self.screen_paramaters.monthly_energy = value;
                     if let ScreenData::Monthly(_) = self.screen.get_current_screen() {
-                        self.screen
-                            .update_display(ScreenData::Monthly(
-                                self.screen_paramaters.monthly_energy,
-                            ))
-                            .await;
+                        self.update_display(ScreenData::Monthly(
+                            self.screen_paramaters.monthly_energy,
+                        ))
+                        .await;
                     };
                 }
                 Topic::Yearly => {
                     self.screen_paramaters.yearly_energy = value;
                     if let ScreenData::Yearly(_) = self.screen.get_current_screen() {
-                        self.screen
-                            .update_display(ScreenData::Yearly(
-                                self.screen_paramaters.yearly_energy,
-                            ))
-                            .await;
+                        self.update_display(ScreenData::Yearly(
+                            self.screen_paramaters.yearly_energy,
+                        ))
+                        .await;
                     };
                 }
                 _ => {
@@ -204,8 +228,7 @@ impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
     async fn handle_accumalated_energy_update(&mut self, reading: AccumulatedEnergyUpdate) {
         self.screen_paramaters.daily_energy = reading.energy;
         if let ScreenData::DailyEnergy(_) = self.screen.get_current_screen() {
-            self.screen
-                .update_display(ScreenData::DailyEnergy(self.screen_paramaters.daily_energy))
+            self.update_display(ScreenData::DailyEnergy(self.screen_paramaters.daily_energy))
                 .await;
         };
     }
@@ -213,8 +236,7 @@ impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
     async fn handle_average_power_update(&mut self, reading: Power) {
         self.screen_paramaters.average_power = reading;
         if let ScreenData::Average(_) = self.screen.get_current_screen() {
-            self.screen
-                .update_display(ScreenData::Average(self.screen_paramaters.average_power))
+            self.update_display(ScreenData::Average(self.screen_paramaters.average_power))
                 .await;
         };
     }
@@ -223,11 +245,10 @@ impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
         // Update Internal Power State
         self.screen_paramaters.current_power = reading.reading.active_power;
         if let ScreenData::Instantaneous(_) = self.screen.get_current_screen() {
-            self.screen
-                .update_display(ScreenData::Instantaneous(
-                    self.screen_paramaters.current_power,
-                ))
-                .await;
+            self.update_display(ScreenData::Instantaneous(
+                self.screen_paramaters.current_power,
+            ))
+            .await;
         };
     }
     async fn handle_button_press(&mut self, button: Button) {
@@ -263,6 +284,6 @@ impl<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize>
                 current_screen
             }
         };
-        self.screen.update_display(new_screen).await;
+        self.update_display(new_screen).await;
     }
 }

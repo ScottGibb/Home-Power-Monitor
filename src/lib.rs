@@ -34,6 +34,7 @@ use crate::configs::get_pi_screen_config;
 use crate::configs::get_screen_watchdog_config;
 use crate::configs::{
     get_ftdi_screen_config, get_http_config, get_http_router_config, get_mqtt_exporter_config,
+    get_screen_listeners,
 };
 use crate::{
     agents::calculators::{
@@ -328,7 +329,10 @@ pub async fn setup_ftdi_screen_agent() {
     match postmaster::register_agent!(
         FtdiScreen,
         FtdiScreenAgent,
-        Config { screen_tx },
+        Config {
+            screen_tx,
+            listeners: get_screen_listeners(),
+        },
         QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered FtdiScreenAgent"),

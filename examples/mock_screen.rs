@@ -8,6 +8,7 @@ use home_power_monitor::agents::{
 };
 use home_power_monitor::agents::{Payloads, inputs::power_meter_agent::PowerReading};
 use home_power_monitor::agents::{inputs::buttons::Button, postmaster};
+use home_power_monitor::configs::get_screen_listeners;
 use jsy_mk_194_rs::{
     types::{ChannelStatistics, PowerDirection},
     units::{ElectricCurrent, ElectricPotential, Energy, Power, ampere, kilowatt_hour, volt, watt},
@@ -31,7 +32,10 @@ async fn main() {
     postmaster::register_agent!(
         MockScreen,
         ScreenAgent<MockScreen, SCREEN_WIDTH, SCREEN_HEIGHT>,
-        Config { screen }
+        Config {
+            screen,
+            listeners: get_screen_listeners(),
+        }
     )
     .unwrap();
     let mut active_power_w = 0.0_f32;

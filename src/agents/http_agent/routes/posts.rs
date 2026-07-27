@@ -58,22 +58,6 @@ pub(super) async fn set_display(
         }
     }
 
-    if let Err(error) = postmaster::send(
-        Addresses::HttpAgent,
-        Addresses::HttpAgent,
-        Payloads::ScreenUpdate(message),
-    )
-    .await
-    {
-        warn!(?error, "Failed to update HTTP display state");
-        return Err((
-            StatusCode::SERVICE_UNAVAILABLE,
-            Json(ErrorResponse {
-                error: "Failed to update HTTP display state".to_string(),
-            }),
-        ));
-    }
-
     Ok(StatusCode::ACCEPTED)
 }
 

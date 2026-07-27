@@ -67,6 +67,10 @@ impl<const WIDTH: usize, const HEIGHT: usize> ScreenMessage<WIDTH, HEIGHT> {
         &self.buffer
     }
 
+    pub(crate) fn from_buffer(buffer: [[char; WIDTH]; HEIGHT]) -> Self {
+        Self { buffer }
+    }
+
     /// Centers a string within this message's display width.
     pub fn center_string(value: &str) -> Result<String, CenterError> {
         let string_len = value.chars().count();

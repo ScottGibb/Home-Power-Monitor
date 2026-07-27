@@ -17,10 +17,20 @@ use crate::agents::screen::screens::{
 #[cfg(feature = "pi-screen")]
 use crate::agents::screen::{self, screens::liquid_crystal_screen::LiquidCrystalScreen};
 
+pub fn get_screen_listeners() -> Vec<Addresses> {
+    vec![
+        #[cfg(feature = "http")]
+        Addresses::HttpAgent,
+    ]
+}
+
 pub async fn get_mock_screen_agent_config()
 -> screen_agent::Config<MockScreen, { mock_screen::SCREEN_WIDTH }, { mock_screen::SCREEN_HEIGHT }> {
     let screen = MockScreen::new().await;
-    screen_agent::Config { screen }
+    screen_agent::Config {
+        screen,
+        listeners: get_screen_listeners(),
+    }
 }
 
 #[cfg(feature = "pi-screen")]
@@ -69,6 +79,7 @@ pub async fn get_pi_screen_config() -> Result<
         screen: LiquidCrystalScreen::new(lcd_config)
             .await
             .expect("Failed to setup"),
+        listeners: get_screen_listeners(),
     })
 }
 

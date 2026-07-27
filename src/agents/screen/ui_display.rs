@@ -55,6 +55,12 @@ pub enum ScreenData<const WIDTH: usize = 16, const HEIGHT: usize = 2> {
 }
 
 impl<const WIDTH: usize, const HEIGHT: usize> ScreenData<WIDTH, HEIGHT> {
+    pub fn to_screen_message(&self) -> ScreenMessage<WIDTH, HEIGHT> {
+        let mut buffer = [[' '; WIDTH]; HEIGHT];
+        self.update_screen_buffer(&mut buffer);
+        ScreenMessage::from_buffer(buffer)
+    }
+
     /// Renders this screen state into a display-sized character buffer.
     pub fn update_screen_buffer(&self, buffer: &mut [[char; WIDTH]; HEIGHT]) {
         let (title, content) = match self {

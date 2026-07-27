@@ -5,15 +5,15 @@ edition = "2024"
 
 [features]
 default = [
-    "csv",
+    # "csv",
     "terminal-buttons",
     "mock-power-meter",
     "mock-screen",
-    "ftdi-screen",
+    # "ftdi-screen",
     # "pi-screen",
-    "database",
+    # "database",
     "http",
-    "mqtt",
+    # "mqtt",
     # "pi-buttons",
     # "pir",
 ]

@@ -39,6 +39,7 @@ pub struct FtdiScreenAgent {
     current_screen: ScreenData,
     screen_tx: Sender<FtdiMessage>,
     backlight_state: BacklightState,
+    listeners: Vec<Addresses>,
 }
 
 #[derive(Debug, Clone)]
@@ -49,6 +50,7 @@ pub enum FtdiMessage {
 
 pub struct Config {
     pub screen_tx: Sender<FtdiMessage>,
+    pub listeners: Vec<Addresses>,
 }
 impl Agent for FtdiScreenAgent {
     type Address = crate::Addresses;
@@ -72,6 +74,7 @@ impl Agent for FtdiScreenAgent {
             ),
             screen_tx: config.screen_tx,
             backlight_state: BacklightState::Off,
+            listeners: config.listeners,
         }
     }
 
@@ -215,6 +218,8 @@ impl Agent for FtdiScreenAgent {
 
 impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreenAgent {
     async fn update_display(&mut self, screen_data: ScreenData) {
+        let update = (!self.listeners.is_empty()).then(|| screen_data.to_screen_message());
+
         let message = FtdiMessage::UpdateDisplay(screen_data.clone());
         match self.screen_tx.send(message).await {
             Ok(()) => {
@@ -223,6 +228,20 @@ impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreenAgent {
             Err(err) => warn!("Failed to send screen update: {:?}", err),
         }
         self.current_screen = screen_data;
+
+        if let Some(update) = update {
+            for listener in &self.listeners {
+                if let Err(error) = crate::postmaster::send(
+                    *listener,
+                    self._address,
+                    Payloads::ScreenUpdate(update.clone()),
+                )
+                .await
+                {
+                    warn!(?listener, ?error, "Failed to notify screen listener");
+                }
+            }
+        }
     }
 
     fn get_current_screen(&self) -> ScreenData {
