@@ -5,6 +5,7 @@
 [![Continuous Feature Build](https://github.com/ScottGibb/Home-Power-Monitor/workflows/Continuous%20Feature%20Matrix%20Build/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/continuous-matrix-build.yaml)
 [![Nix Check](https://github.com/ScottGibb/Home-Power-Monitor/workflows/Nix%20Check/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/nix-check.yaml)
 [![Release Please](https://github.com/ScottGibb/Home-Power-Monitor/workflows/release-please/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/blob/main/.github/workflows/release-please.yaml)
+[![Build and Release Raspberry Pi Images](https://github.com/ScottGibb/Home-Power-Monitor/actions/workflows/continuous-docker-build.yaml/badge.svg)](https://github.com/ScottGibb/Home-Power-Monitor/actions/workflows/continuous-docker-build.yaml)
 
 An asynchronous actor-based Rust application for monitoring UK mains power usage in real time, calculating running energy and cost totals, and publishing the results to local displays and external systems.
 
