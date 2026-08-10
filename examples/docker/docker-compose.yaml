@@ -1,5 +1,6 @@
 # Docker Compose file for Home Power Monitor
 # This file is used as an example for setting up a production environment for the Home Power Monitor project.
+---
 name: Home Power Monitor Production Environment
 services:
   home_power_monitor:

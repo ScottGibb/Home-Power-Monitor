@@ -1,6 +1,7 @@
 # This docker-compose file is used to set up a development environment for the Home Power Monitor project.
 # It includes services for PostgreSQL, MQTT, and pgAdmin,
 # This is used for the examples in the examples/docker directory, and is not intended for production use.
+---
 name: Power Monitor Development Environment
 services:
   postgres:
