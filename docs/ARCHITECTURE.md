@@ -34,17 +34,17 @@ The read path works as follows:
 
 The API separates snapshot reads from commands sent into the actor system:
 
-| Method | Path | Purpose | Successful response |
-| --- | --- | --- | --- |
-| `GET` | `/version` | Return build and source-control metadata | `200 OK` with version JSON |
-| `GET` | `/api/v1/power/instant` | Return the latest active-power reading | `200 OK` with `{ "watts": ... }` |
-| `GET` | `/api/v1/power/average` | Return the latest rolling average | `200 OK` with `{ "watts": ... }` |
-| `GET` | `/api/v1/energy/today` | Return today's accumulated energy | `200 OK` with `{ "kwh": ... }` |
-| `GET` | `/api/v1/energy/lifetime` | Return lifetime accumulated energy | `200 OK` with `{ "kwh": ... }` |
-| `GET` | `/api/v1/cost/today` | Return today's cost in pounds sterling | `200 OK` with `{ "gbp": "..." }` |
-| `GET` | `/api/v1/display` | Read the latest display message reported by a screen actor | `200 OK` |
-| `POST` | `/api/v1/display` | Send a titled message to each screen | `202 Accepted` |
-| `POST` | `/api/v1/buttons/{button}` | Send a screen-navigation or backlight command | `202 Accepted` |
+| Method | Path                       | Purpose                                                    | Successful response              |
+|--------|----------------------------|------------------------------------------------------------|----------------------------------|
+| `GET`  | `/version`                 | Return build and source-control metadata                   | `200 OK` with version JSON       |
+| `GET`  | `/api/v1/power/instant`    | Return the latest active-power reading                     | `200 OK` with `{ "watts": ... }` |
+| `GET`  | `/api/v1/power/average`    | Return the latest rolling average                          | `200 OK` with `{ "watts": ... }` |
+| `GET`  | `/api/v1/energy/today`     | Return today's accumulated energy                          | `200 OK` with `{ "kwh": ... }`   |
+| `GET`  | `/api/v1/energy/lifetime`  | Return lifetime accumulated energy                         | `200 OK` with `{ "kwh": ... }`   |
+| `GET`  | `/api/v1/cost/today`       | Return today's cost in pounds sterling                     | `200 OK` with `{ "gbp": "..." }` |
+| `GET`  | `/api/v1/display`          | Read the latest display message reported by a screen actor | `200 OK`                         |
+| `POST` | `/api/v1/display`          | Send a titled message to each screen                       | `202 Accepted`                   |
+| `POST` | `/api/v1/buttons/{button}` | Send a screen-navigation or backlight command              | `202 Accepted`                   |
 
 The data GET routes return `503 Service Unavailable` until their corresponding snapshot value is available. This includes the display route before a screen actor has reported an update. Every display actor config accepts a list of listener addresses. The shared screen configuration adds `Addresses::HttpAgent` when the `http` feature is enabled and otherwise supplies an empty vector. After updating its display, each actor sends its final `ScreenMessage` to every configured listener. The POST routes return `503` when no screen receiver is configured or when delivery to a receiver fails. `202 Accepted` means the command was queued for the screen actor; it does not mean the physical display has already finished rendering it.
 

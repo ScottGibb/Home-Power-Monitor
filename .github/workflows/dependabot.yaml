@@ -39,4 +39,4 @@ jobs:
         with:
           github-token: ${{ secrets.dependabot }}
           merge-method: rebase
-          target: minor    # Let Fastify enforce SemVer filtering
+          target: minor # Let Fastify enforce SemVer filtering
