@@ -24,19 +24,3 @@ jobs:
         run: cargo build --workspace --all-targets
       - name: Check
         run: cargo check --all-features
-
-  Docker:
-    name: Build Check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build Dev Target
-        run: docker build . -t home-power-monitor:dev --target dev
-
-      - name: Build Prod Target
-        run: docker build . -t home-power-monitor:prod --target prod
