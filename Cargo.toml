@@ -122,3 +122,8 @@ required-features = ["pi-buttons"]
 [[example]]
 name = "http_endpoint"
 required-features = ["http"]
+
+
+[lints.clippy]
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"

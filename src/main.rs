@@ -38,7 +38,7 @@ async fn main() {
     setup_agents().await;
 
     info!("Home Power Monitor is running");
-    tokio::signal::ctrl_c().await.unwrap();
+    tokio::signal::ctrl_c().await.expect("This should not fail");
     let diagnostics = postmaster::get_diagnostics();
     warn!(
         "Diagnostics: Messages Sent: {:?}",

@@ -11,6 +11,7 @@ use crate::agents::{
     },
 };
 
+#[must_use]
 pub fn get_average_agent_config() -> average_agent::Config {
     let receivers = vec![
         #[cfg(feature = "http")]
@@ -27,6 +28,7 @@ pub fn get_average_agent_config() -> average_agent::Config {
     average_agent_config.receivers = receivers;
     average_agent_config
 }
+#[must_use]
 pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     let receivers = vec![
         #[cfg(feature = "http")]
@@ -47,6 +49,7 @@ pub fn get_accumalator_agent_config() -> accumalator_agent::Config {
     }
 }
 
+#[must_use]
 pub fn get_cost_agent_config() -> cost_agent::Config {
     let subscribers: CostSubscribers = HashMap::from([
         #[cfg(feature = "http")]

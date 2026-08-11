@@ -16,21 +16,25 @@ use crate::{
     database::database_reader::{self, DatabaseReader},
 };
 
+#[must_use]
 pub fn get_csv_exporter_config() -> csv_exporter_agent::Config {
     envy::from_env::<csv_exporter_agent::Config>()
         .expect("Failed to parse CSV exporter config from environment")
 }
 
+#[must_use]
 pub fn get_mqtt_exporter_config() -> mqtt_exporter_agent::Config {
     envy::from_env::<mqtt_exporter_agent::Config>()
         .expect("Failed to parse MQTT exporter config from environment")
 }
 
+#[must_use]
 pub fn get_database_config() -> database_initialiser::Config {
     envy::from_env::<database_initialiser::Config>()
         .expect("Failed to parse database config from environment")
 }
 
+#[must_use]
 pub fn get_database_reader_agent_config(
     device_id: i64,
     client: DataBaseClient,

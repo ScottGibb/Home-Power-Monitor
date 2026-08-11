@@ -12,6 +12,7 @@ use crate::agents::{
     },
 };
 
+#[must_use]
 pub fn get_terminal_button_configs() -> TerminalButtonConfig {
     let mut keymap = HashMap::new();
 
@@ -94,6 +95,7 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
     ]
 }
 
+#[must_use]
 pub fn get_power_meter_config() -> power_meter_agent::Config {
     let receivers = vec![
         Addresses::AverageAgent,

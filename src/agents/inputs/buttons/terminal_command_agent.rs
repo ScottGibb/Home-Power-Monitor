@@ -35,7 +35,7 @@ impl TerminalCommandHandler {
                     )
                     .await
                     {
-                        Ok(_) => (),
+                        Ok(()) => (),
                         Err(e) => {
                             error!(error = ?e, "TerminalCommandHandler failed to send message to receiver: {:?}", receiver);
                         }

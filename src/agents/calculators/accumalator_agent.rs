@@ -53,7 +53,7 @@ impl Agent for AccumalatorAgent {
                 .expect("AccumalatorAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::PowerReading(reading) => {
-                    self.calculate_accumulated_cost_and_energy(reading.clone());
+                    self.calculate_accumulated_cost_and_energy(&reading);
                     self.send_update_to_receivers().await;
 
                     self.reset_accumulated_energy_for_new_day(
@@ -70,7 +70,7 @@ impl Agent for AccumalatorAgent {
 }
 
 impl AccumalatorAgent {
-    fn calculate_accumulated_cost_and_energy(&mut self, reading: PowerReading) {
+    fn calculate_accumulated_cost_and_energy(&mut self, reading: &PowerReading) {
         let now = reading.timestamp;
         let previous_timestamp = self.last_reading_timestamp;
 
@@ -114,7 +114,7 @@ impl AccumalatorAgent {
             )
             .await
             {
-                Ok(_) => {}
+                Ok(()) => {}
                 Err(e) => {
                     warn!(error = ?e, "Failed to send accumulated update");
                 }

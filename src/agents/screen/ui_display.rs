@@ -28,11 +28,13 @@ pub trait UIDisplay<const WIDTH: usize, const HEIGHT: usize> {
     fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), Error>;
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {
     DisplayError,
     BacklightError,
 }
+
+#[non_exhaustive]
 #[derive(Debug, Clone, PartialEq)]
 pub enum ScreenData<const WIDTH: usize = 16, const HEIGHT: usize = 2> {
     // The current running average of power being used
@@ -55,6 +57,7 @@ pub enum ScreenData<const WIDTH: usize = 16, const HEIGHT: usize = 2> {
 }
 
 impl<const WIDTH: usize, const HEIGHT: usize> ScreenData<WIDTH, HEIGHT> {
+    #[must_use]
     pub fn to_screen_message(&self) -> ScreenMessage<WIDTH, HEIGHT> {
         let mut buffer = [[' '; WIDTH]; HEIGHT];
         self.update_screen_buffer(&mut buffer);
@@ -102,7 +105,7 @@ impl<const WIDTH: usize, const HEIGHT: usize> ScreenData<WIDTH, HEIGHT> {
     }
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BacklightState {
     On,
     Off,
@@ -125,7 +128,8 @@ pub struct ScreenParamaters {
 impl Default for ScreenParamaters {
     fn default() -> Self {
         let default: f32 = -1.0;
-        let default_decimal: Decimal = Decimal::from_f32(default).unwrap();
+        let default_decimal: Decimal =
+            Decimal::from_f32(default).expect("This should be a valid negative number");
         Self {
             current_power: Power::new::<watt>(default),
             average_power: Power::new::<watt>(default),
@@ -141,9 +145,10 @@ impl Default for ScreenParamaters {
 }
 
 impl ScreenParamaters {
-    pub async fn next<const WIDTH: usize, const HEIGHT: usize>(
+    #[must_use]
+    pub fn next<const WIDTH: usize, const HEIGHT: usize>(
         &self,
-        current_screen: ScreenData<WIDTH, HEIGHT>,
+        current_screen: &ScreenData<WIDTH, HEIGHT>,
     ) -> ScreenData<WIDTH, HEIGHT> {
         let new_screen = match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::Average(self.average_power),
@@ -157,13 +162,14 @@ impl ScreenParamaters {
             _ => ScreenData::Instantaneous(self.current_power),
         };
         #[cfg(feature = "database")]
-        self.update_screen_refresh_rate(&new_screen).await;
+        self.update_screen_refresh_rate(&new_screen);
         new_screen
     }
 
-    pub async fn previous<const WIDTH: usize, const HEIGHT: usize>(
+    #[must_use]
+    pub fn previous<const WIDTH: usize, const HEIGHT: usize>(
         &self,
-        current_screen: ScreenData<WIDTH, HEIGHT>,
+        current_screen: &ScreenData<WIDTH, HEIGHT>,
     ) -> ScreenData<WIDTH, HEIGHT> {
         let new_screen = match current_screen {
             ScreenData::Instantaneous(_) => ScreenData::YearlyCost(self.yearly_cost),
@@ -178,12 +184,12 @@ impl ScreenParamaters {
         };
 
         #[cfg(feature = "database")]
-        self.update_screen_refresh_rate(&new_screen).await;
+        self.update_screen_refresh_rate(&new_screen);
         new_screen
     }
 
     #[cfg(feature = "database")]
-    async fn update_screen_refresh_rate<const WIDTH: usize, const HEIGHT: usize>(
+    fn update_screen_refresh_rate<const WIDTH: usize, const HEIGHT: usize>(
         &self,
         screen: &ScreenData<WIDTH, HEIGHT>,
     ) {
@@ -192,22 +198,19 @@ impl ScreenParamaters {
         const DEFAULT_UPDATE_INTERVAL: Duration = Duration::from_hours(8);
         match screen {
             ScreenData::Monthly(_) | ScreenData::MonthlyCost(_) => {
-                self.update_screen_database_refresh_rate(Topic::Monthly, MONTHLY_UPDATE_INTERVAL)
-                    .await;
+                self.update_screen_database_refresh_rate(Topic::Monthly, MONTHLY_UPDATE_INTERVAL);
             }
             ScreenData::Yearly(_) | ScreenData::YearlyCost(_) => {
-                self.update_screen_database_refresh_rate(Topic::Yearly, YEARLY_UPDATE_INTERVAL)
-                    .await;
+                self.update_screen_database_refresh_rate(Topic::Yearly, YEARLY_UPDATE_INTERVAL);
             }
             _ => {
                 // Put it back to default refresh rate for non-database screens to avoid unnecessary database load
-                self.update_screen_database_refresh_rate(Topic::Monthly, DEFAULT_UPDATE_INTERVAL)
-                    .await;
+                self.update_screen_database_refresh_rate(Topic::Monthly, DEFAULT_UPDATE_INTERVAL);
             }
         }
     }
     #[cfg(feature = "database")]
-    async fn update_screen_database_refresh_rate(&self, reading: Topic, period: Duration) {
+    fn update_screen_database_refresh_rate(&self, reading: Topic, period: Duration) {
         let message = DatabaseReaderMessage::Subscribe {
             address: self.screen_agent_address,
             period,

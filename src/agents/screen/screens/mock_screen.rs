@@ -87,7 +87,7 @@ impl MockScreen {
         println!();
         for row in 0..SCREEN_HEIGHT {
             let row_string: String = self.screen_buffer[row].iter().collect();
-            println!("|{}|", row_string);
+            println!("|{row_string}|");
         }
         for _ in 0..(SCREEN_WIDTH + 2) {
             print!("-");

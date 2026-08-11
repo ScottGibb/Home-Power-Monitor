@@ -33,7 +33,7 @@ pub enum DatabaseReaderMessage {
     Reading(Topic, Energy),
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Topic {
     Daily,
     Monthly,
@@ -70,7 +70,7 @@ impl Agent for DatabaseReaderAgent {
         loop {
             tokio::select! {
                     Some(message) = inbox.recv() => {
-                        self.handle_received_message(message).await;
+                        self.handle_received_message(message);
                     }
                     _ = tick_interval.tick() => {
                         self.handle_tick().await;
@@ -115,13 +115,13 @@ impl DatabaseReaderAgent {
             )
             .await
             {
-                Ok(_) => {
+                Ok(()) => {
                     trace!(addr = ?addr, reading = ?reading, energy = ?energy, "DatabaseReaderAgent sent energy update");
                 }
                 Err(err) => {
-                    warn!(error = ?err, addr = ?addr, "DatabaseReaderAgent failed to send energy update")
+                    warn!(error = ?err, addr = ?addr, "DatabaseReaderAgent failed to send energy update");
                 }
-            };
+            }
 
             if let Some(configs) = self.subscribers.get_mut(&addr) {
                 for cfg in configs.iter_mut().filter(|cfg| cfg.reading == reading) {
@@ -131,7 +131,7 @@ impl DatabaseReaderAgent {
         }
     }
 
-    async fn handle_received_message(&mut self, message: Message) {
+    fn handle_received_message(&mut self, message: Message) {
         match message.payload {
             Payloads::DatabaseReader(message) => match message {
                 DatabaseReaderMessage::Subscribe {
@@ -152,11 +152,11 @@ impl DatabaseReaderAgent {
                     self.subscribers.remove(&address);
                 }
                 _ => {
-                    warn!(payload = ?message, "DatabaseReaderAgent received an invalid DatabaseReaderMessage")
+                    warn!(payload = ?message, "DatabaseReaderAgent received an invalid DatabaseReaderMessage");
                 }
             },
             _ => {
-                warn!(payload = ?message.payload, "DatabaseReaderAgent received an unknown message")
+                warn!(payload = ?message.payload, "DatabaseReaderAgent received an unknown message");
             }
         }
     }

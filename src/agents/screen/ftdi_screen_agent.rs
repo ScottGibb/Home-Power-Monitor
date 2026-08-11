@@ -31,10 +31,11 @@ use crate::{
 pub const SCREEN_WIDTH: usize = 16;
 pub const SCREEN_HEIGHT: usize = 2;
 
-/// Due to the FTDI library's synchronous nature and the LiquidCrystal library's design, this screen implementation is not async thread safe.
+/// Due to the FTDI library's synchronous nature and the `LiquidCrystal` library's design, this screen implementation is not async thread safe.
+///
 /// It should be used in a single-threaded context to avoid concurrency issues with the FTDI device and thus all pin mappings are fixed.
 pub struct FtdiScreenAgent {
-    _address: Addresses,
+    address: Addresses,
     paramaters: ScreenParamaters,
     current_screen: ScreenData,
     screen_tx: Sender<FtdiMessage>,
@@ -63,7 +64,7 @@ impl Agent for FtdiScreenAgent {
             ..Default::default()
         };
         Self {
-            _address: address,
+            address,
             paramaters: screen_paramaters,
             current_screen: ScreenData::Message(
                 ScreenMessage::builder()
@@ -88,26 +89,26 @@ impl Agent for FtdiScreenAgent {
                 Payloads::ButtonPressed(button) => {
                     let current_screen = self.get_current_screen();
                     let new_screen = match button {
-                        Button::NextScreen => self.paramaters.next(current_screen).await,
-                        Button::PreviousScreen => self.paramaters.previous(current_screen).await,
+                        Button::NextScreen => self.paramaters.next(&current_screen),
+                        Button::PreviousScreen => self.paramaters.previous(&current_screen),
                         Button::ToggleBacklight => {
-                            match self.toggle_backlight() {
-                                Ok(_) => {}
-                                Err(_) => warn!("Failed to toggle backlight state"),
+                            if self.toggle_backlight() == Ok(()) {
+                            } else {
+                                warn!("Failed to toggle backlight state");
                             }
                             current_screen
                         }
                         Button::TurnOnBacklight => {
-                            match self.set_backlight_state(BacklightState::On) {
-                                Ok(_) => {}
-                                Err(_) => warn!("Failed to turn on backlight"),
+                            if self.set_backlight_state(BacklightState::On) == Ok(()) {
+                            } else {
+                                warn!("Failed to turn on backlight");
                             }
                             current_screen
                         }
                         Button::TurnOffBacklight => {
-                            match self.set_backlight_state(BacklightState::Off) {
-                                Ok(_) => {}
-                                Err(_) => warn!("Failed to turn off backlight"),
+                            if self.set_backlight_state(BacklightState::Off) == Ok(()) {
+                            } else {
+                                warn!("Failed to turn off backlight");
                             }
                             current_screen
                         }
@@ -124,14 +125,14 @@ impl Agent for FtdiScreenAgent {
                             self.paramaters.current_power,
                         ))
                         .await;
-                    };
+                    }
                 }
                 Payloads::AveragePowerUpdate(reading) => {
                     self.paramaters.average_power = reading;
                     if let ScreenData::Average(_) = self.get_current_screen() {
                         self.update_display(ScreenData::Average(self.paramaters.average_power))
                             .await;
-                    };
+                    }
                 }
                 Payloads::AccumalatedEnergyUpdate(reading) => {
                     self.paramaters.daily_energy = reading.energy;
@@ -158,7 +159,7 @@ impl Agent for FtdiScreenAgent {
                                     self.paramaters.monthly_energy,
                                 ))
                                 .await;
-                            };
+                            }
                         }
                         Topic::Yearly => {
                             self.paramaters.yearly_energy = value;
@@ -167,7 +168,7 @@ impl Agent for FtdiScreenAgent {
                                     self.paramaters.yearly_energy,
                                 ))
                                 .await;
-                            };
+                            }
                         }
                         _ => {
                             warn!(
@@ -186,7 +187,7 @@ impl Agent for FtdiScreenAgent {
                         if let ScreenData::DailyCost(_) = self.get_current_screen() {
                             self.update_display(ScreenData::DailyCost(self.paramaters.daily_cost))
                                 .await;
-                        };
+                        }
                     }
                     CostMessage::MonthlyCostUpdate(decimal) => {
                         self.paramaters.monthly_cost = decimal;
@@ -195,7 +196,7 @@ impl Agent for FtdiScreenAgent {
                                 self.paramaters.monthly_cost,
                             ))
                             .await;
-                        };
+                        }
                     }
                     CostMessage::YearlyCostUpdate(decimal) => {
                         self.paramaters.yearly_cost = decimal;
@@ -204,7 +205,7 @@ impl Agent for FtdiScreenAgent {
                                 self.paramaters.yearly_cost,
                             ))
                             .await;
-                        };
+                        }
                     }
                     _ => {}
                 },
@@ -233,7 +234,7 @@ impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreenAgent {
             for listener in &self.listeners {
                 if let Err(error) = crate::postmaster::send(
                     *listener,
-                    self._address,
+                    self.address,
                     Payloads::ScreenUpdate(update.clone()),
                 )
                 .await

@@ -7,7 +7,8 @@ pub struct YearMonth {
 }
 
 impl YearMonth {
-    pub fn new(year: i32, month: Month) -> Self {
+    #[must_use]
+    pub const fn new(year: i32, month: Month) -> Self {
         Self { year, month }
     }
 }

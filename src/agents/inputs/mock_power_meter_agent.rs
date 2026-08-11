@@ -46,7 +46,7 @@ impl Agent for MockPowerMeterAgent {
                 _ = ticker.tick() => {
                     // Add a moving element: active_power varies as a sine wave with time
                     let now = Utc::now();
-                    let seconds = now.timestamp() as f64 + (now.timestamp_subsec_micros() as f64) / 1_000_000.0;
+                    let seconds = now.timestamp() as f64 + f64::from(now.timestamp_subsec_micros()) / 1_000_000.0;
                     let amplitude = 1000.0; // watts
                     let freq = 1.0 / 60.0; // 1 cycle per minute
                     let active_power_val = amplitude * (2.0 * std::f64::consts::PI * freq * seconds).sin() as f32 + amplitude; // Shift up to be between 0 and 2000 watts

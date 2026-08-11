@@ -51,7 +51,7 @@ impl Agent for AverageAgent {
                         self.raw_readings.pop_front();
                     }
                     // Calculate the average power
-                    let sum: Power = self.raw_readings.iter().cloned().sum();
+                    let sum: Power = self.raw_readings.iter().copied().sum();
                     self.average_power = sum / (self.raw_readings.len() as f32);
                     // Now send the average power update to the configured receivers
                     for receiver in &self.receivers {
@@ -62,7 +62,7 @@ impl Agent for AverageAgent {
                         )
                         .await
                         {
-                            Ok(_) => {}
+                            Ok(()) => {}
                             Err(e) => {
                                 warn!(error = ?e, "Failed to send average power update");
                             }
