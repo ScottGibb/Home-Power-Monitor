@@ -27,7 +27,7 @@ async fn main() {
     #[cfg(feature = "ftdi-screen")]
     setup_ftdi_screen_agent().await;
     #[cfg(feature = "terminal-buttons")]
-    home_power_monitor::setup_terminal_buttons().await;
+    home_power_monitor::setup_terminal_buttons();
 
     #[cfg(feature = "pi-buttons")]
     let _handler = home_power_monitor::setup_gpio_buttons().await;

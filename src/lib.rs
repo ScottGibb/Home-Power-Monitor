@@ -266,7 +266,7 @@ pub async fn setup_screen_refresh_rate(address: Addresses) {
     .await
     .expect("Failed to set refresh rate of the Yearly Screen");
 }
-pub async fn setup_terminal_buttons() {
+pub fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
     let receivers = vec![
         #[cfg(feature = "mock-screen")]
@@ -279,7 +279,7 @@ pub async fn setup_terminal_buttons() {
         Addresses::ScreenWatchDog,
     ];
     let agent = TerminalCommandHandler { keymap, receivers };
-    let _ = tokio::spawn(agent.button_task()).await;
+    tokio::spawn(agent.button_task());
     info!("Registered TerminalCommand Handler");
 }
 
