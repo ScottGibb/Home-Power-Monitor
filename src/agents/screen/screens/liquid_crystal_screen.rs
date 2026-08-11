@@ -115,18 +115,18 @@ where
     }
 
     fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), Error> {
-        match self.backlight.set_state(match state {
-            BacklightState::On => PinState::High,
-            BacklightState::Off => PinState::Low,
-        }) {
-            Ok(_) => {
-                self.backlight_state = state;
-                Ok(())
-            }
-            Err(_) => {
-                warn!("Failed to set backlight state");
-                Err(Error::BacklightError)
-            }
+        if matches!(
+            self.backlight.set_state(match state {
+                BacklightState::On => PinState::High,
+                BacklightState::Off => PinState::Low,
+            }),
+            Ok(())
+        ) {
+            self.backlight_state = state;
+            Ok(())
+        } else {
+            warn!("Failed to set backlight state");
+            Err(Error::BacklightError)
         }
     }
 }
@@ -155,7 +155,12 @@ where
         start_col: usize,
         text: &str,
     ) {
-        lcd.set_cursor(delay, row, start_col as u8).await;
+        lcd.set_cursor(
+            delay,
+            row,
+            u8::try_from(start_col).expect("This should always convert to u8"),
+        )
+        .await;
         lcd.write(delay, Text(text)).await;
     }
 
@@ -171,15 +176,15 @@ where
             for col in 0..SCREEN_WIDTH as usize {
                 let new_char = self.screen_buffer[row][col];
                 let old_char = self.prev_screen_buffer[row][col];
-                if new_char != old_char {
-                    row_count += 1;
-                } else {
+                if new_char == old_char {
                     if row_count > 0 {
                         let start_col = col - row_count;
                         let text: String = self.screen_buffer[row][start_col..col].iter().collect();
                         Self::write_substring(&mut lcd, &mut delay, row, start_col, &text).await;
                         row_count = 0;
                     }
+                } else {
+                    row_count += 1;
                 }
             }
             // Make sure to get final run if needed

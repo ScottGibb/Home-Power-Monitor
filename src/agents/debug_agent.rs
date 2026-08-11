@@ -12,8 +12,8 @@ impl Agent for DebugAgent {
     type Message = postmaster::Message;
     type Config = ();
 
-    async fn create(_address: Self::Address, _config: Self::Config) -> Self {
-        Self { _address }
+    async fn create(address: Self::Address, _config: Self::Config) -> Self {
+        Self { _address: address }
     }
 
     async fn run(self, mut inbox: Inbox<Self::Message>) -> ! {

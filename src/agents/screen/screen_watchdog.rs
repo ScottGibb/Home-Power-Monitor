@@ -6,7 +6,7 @@ use tracing::{info, trace, warn};
 
 use crate::agents::{Addresses, Payloads, inputs::buttons::Button, postmaster};
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TimerMessage {
     Cancel,
 }
@@ -50,10 +50,10 @@ impl Agent for ScreenWatchDogAgent {
                 .expect("ScreenWatchDogAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::WatchDogMessage(_timer_message) => {
-                    self.cancel_timer().await;
+                    self.cancel_timer();
                 }
                 Payloads::ButtonPressed(_button) => {
-                    self.start_timer().await;
+                    self.start_timer();
                 }
                 _ => {
                     warn!(
@@ -67,7 +67,7 @@ impl Agent for ScreenWatchDogAgent {
 }
 
 impl ScreenWatchDogAgent {
-    async fn start_timer(&mut self) {
+    fn start_timer(&mut self) {
         // 1. Clear out and kill any existing timer task first
         if let Some(old_handle) = self.active_timer.take() {
             old_handle.abort();
@@ -93,7 +93,7 @@ impl ScreenWatchDogAgent {
                 )
                 .await
                 {
-                    Ok(_) => (),
+                    Ok(()) => (),
                     Err(e) => warn!(
                         "Failed to send watchdog broadcast to {:?}: {:?}",
                         target_address, e
@@ -106,7 +106,7 @@ impl ScreenWatchDogAgent {
         self.active_timer = Some(handle);
     }
 
-    async fn cancel_timer(&mut self) {
+    fn cancel_timer(&mut self) {
         trace!("Cancelling timer");
 
         if let Some(handle) = self.active_timer.take() {

@@ -14,6 +14,7 @@ use crate::agents::screen::screens::liquid_crystal_screen::Config;
 use crate::agents::screen::screens::liquid_crystal_screen::LiquidCrystalScreen;
 use crate::agents::screen::screens::{liquid_crystal_screen, mock_screen::MockScreen};
 
+#[must_use]
 pub fn get_screen_listeners() -> Vec<Addresses> {
     vec![
         #[cfg(feature = "http")]
@@ -73,31 +74,34 @@ pub async fn get_pi_screen_config()
     })
 }
 
+#[must_use]
 pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<Device>> {
-    const BAUDRATE: u32 = 115200;
+    const BAUDRATE: u32 = 115_200;
     const DEVICE_VID: u16 = 0x0403;
     const DEVICE_PID: u16 = 0x6014;
     let device = ftdi::find_by_vid_pid(DEVICE_VID, DEVICE_PID)
         .interface(ftdi::Interface::A)
         .open()
-        .unwrap();
+        .expect(" Should not fail to acwuire FT232H Device");
     let hal = match ftdi_embedded_hal::FtHal::init_freq(device, BAUDRATE) {
         Ok(hal) => hal,
-        Err(e) => panic!("Failed to initialize FTDI HAL: {:?}", e),
+        Err(e) => panic!("Failed to initialize FTDI HAL: {e:?}"),
     };
 
+    let error_string = "Should not fail to acquire Hal hardware";
     liquid_crystal_screen::Config {
-        rs: hal.c0().unwrap(),
-        en1: hal.c1().unwrap(),
-        en2: hal.c2().unwrap(),
-        d1: hal.ad1().unwrap(),
-        d2: hal.ad2().unwrap(),
-        d3: hal.ad3().unwrap(),
-        d4: hal.ad4().unwrap(),
-        backlight: hal.c3().unwrap(),
+        rs: hal.c0().expect(error_string),
+        en1: hal.c1().expect(error_string),
+        en2: hal.c2().expect(error_string),
+        d1: hal.ad1().expect(error_string),
+        d2: hal.ad2().expect(error_string),
+        d3: hal.ad3().expect(error_string),
+        d4: hal.ad4().expect(error_string),
+        backlight: hal.c3().expect(error_string),
     }
 }
 
+#[must_use]
 pub fn get_screen_watchdog_config() -> screen_watchdog::Config {
     let screens = vec![
         #[cfg(feature = "mock-screen")]

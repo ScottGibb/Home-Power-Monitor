@@ -56,7 +56,7 @@ impl Agent for MQTTExporterAgent {
         };
 
         match agent.publish_discovery().await {
-            Ok(_) => {
+            Ok(()) => {
                 trace!("Published Home Assistant MQTT discovery config");
             }
             Err(err) => {
@@ -96,7 +96,7 @@ impl MQTTExporterAgent {
     fn create_client(config: &Config) -> (AsyncClient, rumqttc::EventLoop) {
         let mut mqttoptions =
             MqttOptions::new("home_power_monitor", &config.server_address, config.port);
-        mqttoptions.set_keep_alive(std::time::Duration::from_secs(60));
+        mqttoptions.set_keep_alive(std::time::Duration::from_mins(1));
         mqttoptions.set_clean_session(true);
 
         AsyncClient::new(mqttoptions, 10)

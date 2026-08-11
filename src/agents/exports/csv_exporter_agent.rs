@@ -73,7 +73,7 @@ impl Agent for CSVExporterAgent {
                 Payloads::PowerReading(reading) => {
                     // Append the reading to the CSV file
                     match self.append_to_csv(reading).await {
-                        Ok(_) => trace!("CSVExporterAgent wrote a new record to CSV"),
+                        Ok(()) => trace!("CSVExporterAgent wrote a new record to CSV"),
                         Err(e) => error!(error = ?e, "CSVExporterAgent failed to write to CSV"),
                     }
                 }

@@ -11,6 +11,7 @@ pub struct HomeAssistantSensorDiscovery {
 }
 
 impl HomeAssistantSensorDiscovery {
+    #[must_use]
     pub fn to_json_string(&self) -> String {
         format!(
             "{{\"name\":\"{}\",\"unique_id\":\"{}\",\"state_topic\":\"{}\",\"unit_of_measurement\":\"{}\",\"device_class\":\"{}\",\"state_class\":\"{}\",\"device\":{{\"identifiers\":[\"{}\"],\"name\":\"{}\",\"manufacturer\":\"{}\"}}}}",

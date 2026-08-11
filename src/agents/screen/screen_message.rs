@@ -2,7 +2,7 @@ use serde::{
     Deserialize, Deserializer, Serialize, Serializer, de::Error as _, ser::SerializeStruct,
 };
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ScreenMessage<const WIDTH: usize = 16, const HEIGHT: usize = 2> {
     buffer: [[char; WIDTH]; HEIGHT],
 }
@@ -47,27 +47,32 @@ impl<const WIDTH: usize, const HEIGHT: usize> ScreenMessage<WIDTH, HEIGHT> {
     pub const MAX_WIDTH: usize = WIDTH;
     pub const HEIGHT: usize = HEIGHT;
 
+    #[must_use]
     pub fn builder() -> ScreenMessageBuilder<WIDTH, HEIGHT> {
         ScreenMessageBuilder::default()
     }
 
+    #[must_use]
     pub fn error_builder() -> ScreenMessageBuilder<WIDTH, HEIGHT> {
         ScreenMessageBuilder::default().title("Error")
     }
 
-    pub fn title(&self) -> &[char; WIDTH] {
+    #[must_use]
+    pub const fn title(&self) -> &[char; WIDTH] {
         &self.buffer[0]
     }
 
+    #[must_use]
     pub fn content(&self) -> &[[char; WIDTH]] {
         &self.buffer[1..]
     }
 
-    pub fn buffer(&self) -> &[[char; WIDTH]; HEIGHT] {
+    #[must_use]
+    pub const fn buffer(&self) -> &[[char; WIDTH]; HEIGHT] {
         &self.buffer
     }
 
-    pub(crate) fn from_buffer(buffer: [[char; WIDTH]; HEIGHT]) -> Self {
+    pub(crate) const fn from_buffer(buffer: [[char; WIDTH]; HEIGHT]) -> Self {
         Self { buffer }
     }
 
@@ -93,7 +98,7 @@ impl<const WIDTH: usize, const HEIGHT: usize> ScreenMessage<WIDTH, HEIGHT> {
     }
 }
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub enum CenterError {
     TooWide { string_len: usize, width: usize },
 }
@@ -101,7 +106,7 @@ pub enum CenterError {
 impl std::fmt::Display for CenterError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            CenterError::TooWide { string_len, width } => write!(f, "{}>{}", string_len, width),
+            Self::TooWide { string_len, width } => write!(f, "{string_len}>{width}"),
         }
     }
 }
@@ -179,7 +184,8 @@ pub enum ScreenMessageBuildError {
 }
 
 impl ScreenMessageBuildError {
-    pub fn name(&self) -> &'static str {
+    #[must_use]
+    pub const fn name(&self) -> &'static str {
         match self {
             Self::MissingTitle => "MissingTitle",
             Self::MissingContent => "MissingContent",

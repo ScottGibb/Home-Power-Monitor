@@ -70,8 +70,9 @@ impl Agent for HttpStateAgent {
                 Payloads::PowerReading(reading) => snapshot.instant_power = Some(reading),
                 Payloads::AveragePowerUpdate(power) => snapshot.average_power = Some(power),
                 Payloads::AccumalatedEnergyUpdate(energy) => snapshot.energy_today = Some(energy),
-                Payloads::CostUpdate(CostMessage::AccumulatedCostUpdate(cost))
-                | Payloads::CostUpdate(CostMessage::DailyCostUpdate(cost)) => {
+                Payloads::CostUpdate(
+                    CostMessage::AccumulatedCostUpdate(cost) | CostMessage::DailyCostUpdate(cost),
+                ) => {
                     snapshot.cost_today = Some(cost);
                 }
                 Payloads::ScreenUpdate(display) => snapshot.display = Some(display),

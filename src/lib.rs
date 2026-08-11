@@ -109,14 +109,14 @@ pub async fn setup_agents() {
     #[cfg(feature = "database")]
     let id = power_meter_config.id;
     match postmaster::register_agent!(DebugAgent, DebugAgent, (), QUEUE_SIZE) {
-        Ok(_) => info!("Registered DebugAgent"),
+        Ok(()) => info!("Registered DebugAgent"),
         Err(e) => error!(error = ?e, "Failed to register DebugAgent"),
     }
     setup_math_agents().await;
     #[cfg(feature = "csv")]
     match postmaster::register_agent!(CSV, CSVExporterAgent, get_csv_exporter_config(), QUEUE_SIZE)
     {
-        Ok(_) => info!("Registered CSVExporterAgent"),
+        Ok(()) => info!("Registered CSVExporterAgent"),
         Err(e) => error!(error = ?e, "Failed to register CSVExporterAgent"),
     }
     #[cfg(feature = "mqtt")]
@@ -126,7 +126,7 @@ pub async fn setup_agents() {
         get_mqtt_exporter_config(),
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered MQTTExporterAgent"),
+        Ok(()) => info!("Registered MQTTExporterAgent"),
         Err(e) => error!(error = ?e, "Failed to register MQTTExporterAgent"),
     }
     #[cfg(feature = "database")]
@@ -155,7 +155,7 @@ pub async fn setup_agents() {
         power_meter_config,
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered MockPowerMeterAgent"),
+        Ok(()) => info!("Registered MockPowerMeterAgent"),
         Err(e) => error!(error = ?e, "Failed to register MockPowerMeterAgent"),
     }
 
@@ -166,7 +166,7 @@ pub async fn setup_agents() {
         get_mock_screen_agent_config().await,
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered MockScreen agent"),
+        Ok(()) => info!("Registered MockScreen agent"),
         Err(e) => error!(error = ?e, "Failed to register MockScreen agent"),
     }
     #[cfg(feature = "pir")]
@@ -190,7 +190,7 @@ pub async fn setup_math_agents() {
         get_average_agent_config(),
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered AverageAgent"),
+        Ok(()) => info!("Registered AverageAgent"),
         Err(e) => error!(error = ?e, "Failed to register AverageAgent"),
     }
     match postmaster::register_agent!(
@@ -199,11 +199,11 @@ pub async fn setup_math_agents() {
         get_accumalator_agent_config(),
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered AccumalatorAgent"),
+        Ok(()) => info!("Registered AccumalatorAgent"),
         Err(e) => error!(error = ?e, "Failed to register AccumalatorAgent"),
     }
     match postmaster::register_agent!(CostAgent, CostAgent, get_cost_agent_config(), QUEUE_SIZE) {
-        Ok(_) => info!("Registered CostAgent"),
+        Ok(()) => info!("Registered CostAgent"),
         Err(e) => error!(error = ?e, "Failed to register CostAgent"),
     }
 }
@@ -221,7 +221,7 @@ pub async fn setup_database_agents(id: i64) {
         },
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered DatabaseExporter"),
+        Ok(()) => info!("Registered DatabaseExporter"),
         Err(e) => error!(error = ?e, "Failed to register DatabaseExporter"),
     }
 
@@ -231,7 +231,7 @@ pub async fn setup_database_agents(id: i64) {
         get_database_reader_agent_config(id, client),
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered DatabaseReaderAgent"),
+        Ok(()) => info!("Registered DatabaseReaderAgent"),
         Err(e) => error!(error = ?e, "Failed to register DatabaseReaderAgent"),
     }
     #[cfg(feature = "mock-screen")]
@@ -253,7 +253,7 @@ pub async fn setup_screen_refresh_rate(address: Addresses) {
         }),
     )
     .await
-    .unwrap();
+    .expect("Failed to set refresh rate of the Monthly Screen");
     postmaster::send(
         Addresses::DatabaseReader,
         Addresses::Core,
@@ -264,7 +264,7 @@ pub async fn setup_screen_refresh_rate(address: Addresses) {
         }),
     )
     .await
-    .unwrap();
+    .expect("Failed to set refresh rate of the Yearly Screen");
 }
 pub async fn setup_terminal_buttons() {
     let keymap = get_terminal_button_configs();
@@ -279,7 +279,7 @@ pub async fn setup_terminal_buttons() {
         Addresses::ScreenWatchDog,
     ];
     let agent = TerminalCommandHandler { keymap, receivers };
-    tokio::spawn(agent.button_task());
+    let _ = tokio::spawn(agent.button_task()).await;
     info!("Registered TerminalCommand Handler");
 }
 
@@ -305,7 +305,7 @@ pub async fn setup_ftdi_screen_agent() {
                     }
                     FtdiMessage::SetBacklightState(state) => {
                         match ftdi_screen.set_backlight_state(state) {
-                            Ok(_) => {}
+                            Ok(()) => {}
                             Err(e) => {
                                 warn!(error = ?e, "Failed to set backlight state");
                             }
@@ -324,11 +324,14 @@ pub async fn setup_ftdi_screen_agent() {
         },
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered FtdiScreenAgent"),
+        Ok(()) => info!("Registered FtdiScreenAgent"),
         Err(e) => error!(error = ?e, "Failed to register FtdiScreenAgent"),
     }
 }
 
+///
+///  # Panics
+/// This function can panic
 #[cfg(feature = "http")]
 pub async fn setup_http_endpoint() -> HttpState {
     let config = get_http_config();
@@ -341,7 +344,7 @@ pub async fn setup_http_endpoint() -> HttpState {
         },
         QUEUE_SIZE
     ) {
-        Ok(_) => info!("Registered HttpStateAgent"),
+        Ok(()) => info!("Registered HttpStateAgent"),
         Err(e) => error!(error = ?e, "Failed to register HttpStateAgent"),
     }
 

@@ -31,7 +31,7 @@ impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreen {
 
     fn set_backlight_state(&mut self, state: BacklightState) -> Result<(), ui_display::Error> {
         match self.screen.set_backlight_state(state) {
-            Ok(_) => {}
+            Ok(()) => {}
             Err(e) => {
                 warn!("Failed to set backlight state: {:?}", e);
             }
@@ -45,7 +45,7 @@ impl UIDisplay<SCREEN_WIDTH, SCREEN_HEIGHT> for FtdiScreen {
 
     fn toggle_backlight(&mut self) -> Result<(), ui_display::Error> {
         match self.screen.toggle_backlight() {
-            Ok(_) => {}
+            Ok(()) => {}
             Err(e) => {
                 warn!("Failed to toggle backlight state: {:?}", e);
             }

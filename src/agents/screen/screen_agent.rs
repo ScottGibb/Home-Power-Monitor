@@ -25,7 +25,7 @@ use crate::{
 };
 
 pub struct ScreenAgent<S: UIDisplay<WIDTH, HEIGHT>, const WIDTH: usize, const HEIGHT: usize> {
-    _address: Addresses,
+    address: Addresses,
     screen: S,
     screen_paramaters: ScreenParamaters,
     listeners: Vec<Addresses>,
@@ -56,7 +56,7 @@ where
             ..Default::default()
         };
         Self {
-            _address: address,
+            address,
             screen: config.screen,
             screen_paramaters,
             listeners: config.listeners,
@@ -111,7 +111,7 @@ where
         if let Some(update) = update {
             for listener in &self.listeners {
                 let payload = Payloads::ScreenUpdate(update.clone());
-                if let Err(error) = postmaster::send(*listener, self._address, payload).await {
+                if let Err(error) = postmaster::send(*listener, self.address, payload).await {
                     warn!(?listener, ?error, "Failed to notify screen listener");
                 }
             }
@@ -125,7 +125,7 @@ where
                 if let ScreenData::DailyCost(_) = self.screen.get_current_screen() {
                     self.update_display(ScreenData::DailyCost(self.screen_paramaters.daily_cost))
                         .await;
-                };
+                }
             }
             CostMessage::MonthlyCostUpdate(cost) => {
                 self.screen_paramaters.monthly_cost = cost;
@@ -134,21 +134,21 @@ where
                         self.screen_paramaters.monthly_cost,
                     ))
                     .await;
-                };
+                }
             }
             CostMessage::YearlyCostUpdate(cost) => {
                 self.screen_paramaters.yearly_cost = cost;
                 if let ScreenData::YearlyCost(_) = self.screen.get_current_screen() {
                     self.update_display(ScreenData::YearlyCost(self.screen_paramaters.yearly_cost))
                         .await;
-                };
+                }
             }
             CostMessage::AccumulatedCostUpdate(cost) => {
                 self.screen_paramaters.daily_cost = cost;
                 if let ScreenData::DailyCost(_) = self.screen.get_current_screen() {
                     self.update_display(ScreenData::DailyCost(self.screen_paramaters.daily_cost))
                         .await;
-                };
+                }
             }
         }
     }
@@ -162,7 +162,7 @@ where
                             self.screen_paramaters.monthly_energy,
                         ))
                         .await;
-                    };
+                    }
                 }
                 Topic::Yearly => {
                     self.screen_paramaters.yearly_energy = value;
@@ -171,7 +171,7 @@ where
                             self.screen_paramaters.yearly_energy,
                         ))
                         .await;
-                    };
+                    }
                 }
                 _ => {
                     warn!("ScreenAgent received an unknown reading type in database message");
@@ -189,7 +189,7 @@ where
         if let ScreenData::DailyEnergy(_) = self.screen.get_current_screen() {
             self.update_display(ScreenData::DailyEnergy(self.screen_paramaters.daily_energy))
                 .await;
-        };
+        }
     }
 
     async fn handle_average_power_update(&mut self, reading: Power) {
@@ -197,7 +197,7 @@ where
         if let ScreenData::Average(_) = self.screen.get_current_screen() {
             self.update_display(ScreenData::Average(self.screen_paramaters.average_power))
                 .await;
-        };
+        }
     }
 
     async fn handle_power_update(&mut self, reading: PowerReading) {
@@ -208,16 +208,16 @@ where
                 self.screen_paramaters.current_power,
             ))
             .await;
-        };
+        }
     }
     async fn handle_button_press(&mut self, button: Button) {
         let current_screen = self.screen.get_current_screen();
         let new_screen = match button {
-            Button::NextScreen => self.screen_paramaters.next(current_screen).await,
-            Button::PreviousScreen => self.screen_paramaters.previous(current_screen).await,
+            Button::NextScreen => self.screen_paramaters.next(&current_screen),
+            Button::PreviousScreen => self.screen_paramaters.previous(&current_screen),
             Button::ToggleBacklight => {
                 match self.screen.toggle_backlight() {
-                    Ok(_) => {}
+                    Ok(()) => {}
                     Err(err) => {
                         warn!(error = ?err, "ScreenAgent failed to toggle backlight state");
                     }
@@ -226,7 +226,7 @@ where
             }
             Button::TurnOnBacklight => {
                 match self.screen.set_backlight_state(BacklightState::On) {
-                    Ok(_) => {}
+                    Ok(()) => {}
                     Err(err) => {
                         warn!(error = ?err, "ScreenAgent failed to turn on backlight");
                     }
@@ -235,7 +235,7 @@ where
             }
             Button::TurnOffBacklight => {
                 match self.screen.set_backlight_state(BacklightState::Off) {
-                    Ok(_) => {}
+                    Ok(()) => {}
                     Err(err) => {
                         warn!(error = ?err, "ScreenAgent failed to turn off backlight");
                     }
