@@ -5,35 +5,31 @@
     flake-utils.url = "github:numtide/flake-utils";
   };
 
-  outputs =
-    {
-      self,
-      nixpkgs,
-      rust-overlay,
-      flake-utils,
-    }:
+  outputs = {
+    self,
+    nixpkgs,
+    rust-overlay,
+    flake-utils,
+  }:
     flake-utils.lib.eachDefaultSystem (
-      system:
-      let
+      system: let
         pkgs = import nixpkgs {
           inherit system;
-          overlays = [ rust-overlay.overlays.default ];
+          overlays = [rust-overlay.overlays.default];
         };
 
-        mkLintCheck =
-          name: tool: command:
+        mkLintCheck = name: tool: command:
           pkgs.runCommand name
-            {
-              src = self;
-              nativeBuildInputs = [ tool ];
-            }
-            ''
-              cd "$src"
-              ${command}
-              touch "$out"
-            '';
-      in
-      {
+          {
+            src = self;
+            nativeBuildInputs = [tool];
+          }
+          ''
+            cd "$src"
+            ${command}
+            touch "$out"
+          '';
+      in {
         formatter = pkgs.alejandra;
 
         checks = {
@@ -43,8 +39,7 @@
         };
 
         devShells.default = pkgs.mkShell {
-          buildInputs =
-            with pkgs;
+          buildInputs = with pkgs;
             [
               (rust-bin.fromRustupToolchainFile (self + "/rust-toolchain.toml"))
               pkg-config
@@ -56,7 +51,6 @@
               sqlx-cli
               # cargo-cross Have to Install outside of Nix as it is not available in Nixpkgs
               fish
-
             ]
             ++ lib.optionals stdenv.isLinux [
               libftdi1
@@ -70,8 +64,7 @@
             SQLX_OFFLINE = "true";
           };
 
-          PKG_CONFIG_PATH =
-            with pkgs;
+          PKG_CONFIG_PATH = with pkgs;
             lib.makeSearchPathOutput "dev" "lib/pkgconfig" [
               openssl.dev
               libusb1.dev
