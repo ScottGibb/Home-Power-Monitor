@@ -26,7 +26,7 @@ async fn main() {
         device_location: "Example Location".to_string(),
     };
     home_power_monitor::init_tracing();
-    let device_id = config.device_id.clone();
+    let device_id = config.device_id;
     let client = initialise_database(config).await.unwrap();
 
     postmaster::register_agent!(
