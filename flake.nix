@@ -5,65 +5,78 @@
     flake-utils.url = "github:numtide/flake-utils";
   };
 
-  outputs = {
-    self,
-    nixpkgs,
-    rust-overlay,
-    flake-utils,
-  }:
-    flake-utils.lib.eachDefaultSystem (system: let
-      pkgs = import nixpkgs {
-        inherit system;
-        overlays = [rust-overlay.overlays.default];
-      };
+  outputs =
+    {
+      self,
+      nixpkgs,
+      rust-overlay,
+      flake-utils,
+    }:
+    flake-utils.lib.eachDefaultSystem (
+      system:
+      let
+        pkgs = import nixpkgs {
+          inherit system;
+          overlays = [ rust-overlay.overlays.default ];
+        };
 
-      mkLintCheck = name: tool: command:
-        pkgs.runCommand name {
-          src = self;
-          nativeBuildInputs = [tool];
-        } ''
-          cd "$src"
-          ${command}
-          touch "$out"
-        '';
-    in {
-      formatter = pkgs.alejandra;
+        mkLintCheck =
+          name: tool: command:
+          pkgs.runCommand name
+            {
+              src = self;
+              nativeBuildInputs = [ tool ];
+            }
+            ''
+              cd "$src"
+              ${command}
+              touch "$out"
+            '';
+      in
+      {
+        formatter = pkgs.alejandra;
 
-      checks = {
-        formatting = mkLintCheck "alejandra-check" pkgs.alejandra "alejandra --check .";
-        deadnix = mkLintCheck "deadnix-check" pkgs.deadnix "deadnix --fail .";
-        statix = mkLintCheck "statix-check" pkgs.statix "statix check .";
-      };
+        checks = {
+          formatting = mkLintCheck "alejandra-check" pkgs.alejandra "alejandra --check .";
+          deadnix = mkLintCheck "deadnix-check" pkgs.deadnix "deadnix --fail .";
+          statix = mkLintCheck "statix-check" pkgs.statix "statix check .";
+        };
 
-      devShells.default = pkgs.mkShell {
-        buildInputs = with pkgs;
-          [
-            (rust-bin.fromRustupToolchainFile (self + "/rust-toolchain.toml"))
-            pkg-config
-            openssl.dev
-            libusb1.dev
-            alejandra
-            deadnix
-            statix
-            # cargo-cross Have to Install outside of Nix as it is not available in Nixpkgs
-            fish
-          ]
-          ++ lib.optionals stdenv.isLinux [
-            libftdi1
-          ]
-          ++ lib.optionals stdenv.isDarwin [
-            libftdi
-          ];
+        devShells.default = pkgs.mkShell {
+          buildInputs =
+            with pkgs;
+            [
+              (rust-bin.fromRustupToolchainFile (self + "/rust-toolchain.toml"))
+              pkg-config
+              openssl.dev
+              libusb1.dev
+              alejandra
+              deadnix
+              statix
+              sqlx-cli
+              # cargo-cross Have to Install outside of Nix as it is not available in Nixpkgs
+              fish
+            ]
+            ++ lib.optionals stdenv.isLinux [
+              libftdi1
+            ]
+            ++ lib.optionals stdenv.isDarwin [
+              libftdi
+            ];
 
-        PKG_CONFIG_PATH = with pkgs;
-          lib.makeSearchPathOutput "dev" "lib/pkgconfig" [
-            openssl.dev
-            libusb1.dev
-          ];
+          PKG_CONFIG_PATH =
+            with pkgs;
+            lib.makeSearchPathOutput "dev" "lib/pkgconfig" [
+              openssl.dev
+              libusb1.dev
+            ];
 
-        shellHook = ''
-          exec ${pkgs.fish}/bin/fish
-        '';
-      };
-    });
+          shellHook = ''
+            echo "🦀 Rust + SQLx Development Environment Loaded"
+            echo "💡 Run 'SQLX_OFFLINE=false cargo sqlx prepare' when updating .sql files!"
+            exec ${pkgs.fish}/bin/fish
+          '';
+        };
+      }
+    );
 }
