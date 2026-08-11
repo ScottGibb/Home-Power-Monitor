@@ -4,11 +4,9 @@ use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use tokio::time::Instant;
 
-use tokio_postgres::Client;
-
 use crate::agents::exports::csv_exporter_agent;
 use crate::agents::exports::mqtt_exporter_agent;
-use crate::database::database_initialiser;
+use crate::database::database_initialiser::{self, DataBaseClient};
 
 use crate::{
     agents::{
@@ -35,7 +33,7 @@ pub fn get_database_config() -> database_initialiser::Config {
 
 pub fn get_database_reader_agent_config(
     device_id: i64,
-    client: Arc<Client>,
+    client: DataBaseClient,
 ) -> database_reader_agent::Config {
     let db_reader_config = database_reader::Config { client, device_id };
     let database_reader = DatabaseReader::new(db_reader_config);

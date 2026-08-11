@@ -56,6 +56,7 @@
               sqlx-cli
               # cargo-cross Have to Install outside of Nix as it is not available in Nixpkgs
               fish
+
             ]
             ++ lib.optionals stdenv.isLinux [
               libftdi1
@@ -63,6 +64,11 @@
             ++ lib.optionals stdenv.isDarwin [
               libftdi
             ];
+
+          env = {
+            DATABASE_URL = "postgres://admin:admin@127.0.0.1:5432/db";
+            SQLX_OFFLINE = "true";
+          };
 
           PKG_CONFIG_PATH =
             with pkgs;

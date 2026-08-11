@@ -161,11 +161,11 @@ impl DatabaseReaderAgent {
         }
     }
 
-    async fn get_energy_reading(&self, reading: &Topic) -> Result<Energy, tokio_postgres::Error> {
+    async fn get_energy_reading(&self, reading: &Topic) -> Result<Energy, sqlx::Error> {
         let date = chrono::Utc::now().date_naive();
         let year_month = YearMonth {
             year: date.year(),
-            month: Month::from_u32(date.month()).unwrap(),
+            month: Month::from_u32(date.month()).expect("This should not fail"),
         };
 
         match reading {

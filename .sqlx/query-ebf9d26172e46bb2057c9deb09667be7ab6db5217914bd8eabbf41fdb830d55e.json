@@ -1,0 +1,24 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "SELECT\n    COALESCE(SUM(energy_wh), 0.0) :: real AS \"energy_wh!\"\nFROM\n    daily_energies\nWHERE\n    device_id = $1\n    AND date = $2;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "energy_wh!",
+        "type_info": "Float4",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Date"
+      ]
+    },
+    "nullable": [
+      null
+    ]
+  },
+  "hash": "ebf9d26172e46bb2057c9deb09667be7ab6db5217914bd8eabbf41fdb830d55e"
+}

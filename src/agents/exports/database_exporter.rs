@@ -1,11 +1,10 @@
 use std::sync::Arc;
 
 use post_haste::agent::{Agent, Inbox};
-use tokio_postgres::Client;
 
 use crate::{
     agents::{Addresses, Payloads, inputs::power_meter_agent::PowerReading},
-    database::queries::{INSERT_RAW_READING, UPSERT_DEVICE_BY_ID},
+    database::database_initialiser::DataBaseClient,
     postmaster,
 };
 use jsy_mk_194_rs::units::{ampere, volt, watt, watt_hour};
@@ -13,11 +12,11 @@ use tracing::{error, info, trace, warn};
 
 pub struct DatabaseExporter {
     _address: Addresses,
-    client: Arc<Client>,
+    client: DataBaseClient,
 }
 
 pub struct Config {
-    pub client: Arc<Client>,
+    pub client: DataBaseClient,
 }
 
 impl Agent for DatabaseExporter {
@@ -52,30 +51,39 @@ impl Agent for DatabaseExporter {
 impl DatabaseExporter {
     async fn handle_raw_power_reading(&self, reading: &PowerReading) {
         let device_id = reading.id;
-        let measured_at: std::time::SystemTime = reading.timestamp.into();
-
         let power_direction = reading.reading.power_direction.as_ref().to_string();
+        let measured_at = reading.timestamp;
+        let voltage = reading.reading.voltage.get::<volt>();
+        let current = reading.reading.current.get::<ampere>();
+        let active_power = reading.reading.active_power.get::<watt>();
+        let positive_active_energy = reading.reading.positive_active_energy.get::<watt_hour>();
+        let negative_active_energy = reading.reading.negative_active_energy.get::<watt_hour>();
 
-        let result = self
-            .client
-            .execute(
-                INSERT_RAW_READING,
-                &[
-                    &device_id,
-                    &measured_at,
-                    &reading.reading.voltage.get::<volt>(),
-                    &reading.reading.current.get::<ampere>(),
-                    &reading.reading.active_power.get::<watt>(),
-                    &reading.reading.positive_active_energy.get::<watt_hour>(),
-                    &reading.reading.negative_active_energy.get::<watt_hour>(),
-                    &reading.reading.power_factor,
-                    &power_direction,
-                ],
-            )
-            .await;
+        let result = sqlx::query_file!(
+            "./src/queries/insert_raw_reading.sql",
+            device_id,
+            measured_at,
+            voltage,
+            current,
+            active_power,
+            positive_active_energy,
+            negative_active_energy,
+            reading.reading.power_factor,
+            power_direction
+        )
+        .execute(&self.client)
+        .await;
+
         match result {
-            Ok(rows) => trace!(rows, "DatabaseExporter inserted power reading"),
-            Err(err) => error!(error = ?err, "DatabaseExporter failed to insert power reading"),
+            Ok(pg_result) => {
+                trace!(
+                    rows = pg_result.rows_affected(),
+                    "DatabaseExporter inserted power reading"
+                );
+            }
+            Err(err) => {
+                error!(error = ?err, "DatabaseExporter failed to insert power reading");
+            }
         }
     }
 }

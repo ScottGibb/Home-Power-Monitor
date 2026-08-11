@@ -1,0 +1,16 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "INSERT INTO\n\tdevices (id, name, location)\nVALUES\n\t($1, $2, $3) ON CONFLICT (id) DO\nUPDATE\nSET\n\tname = EXCLUDED.name,\n\tlocation = EXCLUDED.location,\n\tupdated_at = CURRENT_TIMESTAMP\nWHERE\n\tdevices.name IS DISTINCT\nFROM\n\tEXCLUDED.name\n\tOR devices.location IS DISTINCT\nFROM\n\tEXCLUDED.location;",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "25d7a6538d27e6a48fc7373460e8d07a48ebce25f7e9881af97363049db641db"
+}
