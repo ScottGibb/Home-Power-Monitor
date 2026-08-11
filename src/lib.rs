@@ -55,7 +55,6 @@ use crate::{
 use crate::{
     agents::exports::database_exporter::{self, DatabaseExporter},
     configs::get_database_config,
-    database::database_initialiser::upsert_device,
 };
 use crate::{
     agents::inputs::database_reader_agent::DatabaseReaderAgent,
@@ -210,18 +209,15 @@ pub async fn setup_math_agents() {
 }
 
 pub async fn setup_database_agents(id: i64) {
-    let client = Arc::new(
-        initialise_database(get_database_config())
-            .await
-            .expect("Failed to initialise database"),
-    );
-    upsert_device(&client, 1, "Main".to_string()).await.unwrap();
+    let client = initialise_database(get_database_config())
+        .await
+        .expect("Failed to initialise database");
 
     match postmaster::register_agent!(
         Database,
         DatabaseExporter,
         database_exporter::Config {
-            client: Arc::clone(&client)
+            client: client.clone()
         },
         QUEUE_SIZE
     ) {
@@ -232,7 +228,7 @@ pub async fn setup_database_agents(id: i64) {
     match postmaster::register_agent!(
         DatabaseReader,
         DatabaseReaderAgent,
-        get_database_reader_agent_config(id, Arc::clone(&client)),
+        get_database_reader_agent_config(id, client),
         QUEUE_SIZE
     ) {
         Ok(_) => info!("Registered DatabaseReaderAgent"),

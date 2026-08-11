@@ -37,7 +37,6 @@ pi-screen = ["rpi-pal/hal"]
 pir = ["rpi-pal/hal", "pi-screen"]
 
 [dependencies]
-tokio-postgres = { version = "0.7", features = ["with-chrono-0_4"] }
 rpi-pal = { version = "0.22", features = ["hal"], optional = true }
 rumqttc = { version = "0.25" }
 liquid_crystal = { version = "0.2", features = ["async"] }
@@ -52,7 +51,6 @@ jsy-mk-194-rs = { version = "0.1", default-features = false, features = [
     "tokio-async",
     "serde",
 ] }
-refinery = { version = "0.9", features = ["tokio-postgres"] }
 
 tokio = "1"
 tokio-serial = "5"
@@ -71,6 +69,13 @@ dotenvy = "0.15"
 serde_with = "3"
 axum = "0.8"
 
+sqlx = { version = "0.9", features = [
+    "runtime-tokio",
+    "postgres",
+    "macros",
+    "chrono",
+] }
+
 
 [build-dependencies]
 commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", version = "0.2" }
@@ -79,11 +84,8 @@ commitment-issues = { git = "https://github.com/dysonltd/commitment-issues", ver
 jsy-mk-194-rs = { git = "https://github.com/ScottGibb/JSY-MK-194-rs.git", rev = "066dca4" }
 
 [dev-dependencies]
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
 rand = "0.10"
-reqwest = { version = "0.12", default-features = false, features = [
-    "json",
-    "rustls-tls",
-] }
 
 [[example]]
 name = "csv"

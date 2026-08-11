@@ -1,7 +1,8 @@
-use std::error::Error;
-
-use refinery::embed_migrations;
-use tokio_postgres::{Client, NoTls, connect};
+use sqlx::{
+    PgPool,
+    postgres::{PgConnectOptions, PgPoolOptions},
+};
+use std::{error::Error, sync::Arc};
 
 #[derive(serde::Deserialize)]
 pub struct Config {
@@ -15,38 +16,48 @@ pub struct Config {
     pub username: String,
     #[serde(rename = "database_password")]
     pub password: String,
+    #[serde(rename = "power_meter_id")] // This is the same ID as the Power Meter ID
+    pub device_id: i64,
+    pub device_name: String,
+    pub device_location: String,
 }
 
-embed_migrations!("./src/migrations");
-pub async fn initialise_database(config: Config) -> Result<Client, Box<dyn Error>> {
-    let connection_string = format!(
-        "host={} port={} dbname={} user={} password={}",
-        config.ip_address, config.port, config.database_name, config.username, config.password
-    );
+pub type DataBaseClient = PgPool;
 
-    let (mut client, connection) = connect(&connection_string, NoTls).await?;
-    // Spawn the connection to run in the background
-    tokio::spawn(async move {
-        if let Err(e) = connection.await {
-            eprintln!("Database connection error: {}", e);
-        }
-    });
-    // Run database migrations here using refinery
-    migrations::runner().run_async(&mut client).await?;
+pub async fn initialise_database(config: Config) -> Result<DataBaseClient, Box<dyn Error>> {
+    let connect_options = PgConnectOptions::new()
+        .host(&config.ip_address)
+        .port(config.port)
+        .database(&config.database_name)
+        .username(&config.username)
+        .password(&config.password);
 
-    Ok(client)
+    // Create a connection pool (defaults to max 10 connections)
+    let pool = PgPoolOptions::new().connect_with(connect_options).await?;
+
+    // Run embedded migrations from ./src/migrations
+    sqlx::migrate!("./src/migrations").run(&pool).await?;
+    // Insert Device into Database
+    upsert_device(
+        &pool,
+        config.device_id,
+        config.device_name.as_str(),
+        config.device_location.as_str(),
+    )
+    .await?;
+
+    Ok(pool)
 }
+
 pub async fn upsert_device(
-    client: &Client,
-    device_id: i64,
-    device_location: String,
-) -> Result<(), Box<dyn Error>> {
-    client
-        .execute(
-            "INSERT INTO devices (id, location) VALUES ($1, $2)
-             ON CONFLICT (id) DO UPDATE SET location = EXCLUDED.location",
-            &[&device_id, &device_location],
-        )
+    client: &DataBaseClient,
+    id: i64,
+    name: &str,
+    location: &str,
+) -> Result<(), sqlx::Error> {
+    sqlx::query_file!("src/queries/upsert_device_by_id.sql", id, name, location)
+        .execute(client)
         .await?;
+
     Ok(())
 }

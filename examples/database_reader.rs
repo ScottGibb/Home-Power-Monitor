@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use chrono::{Datelike, Month, Utc};
 use home_power_monitor::database::database_initialiser::initialise_database;
 use home_power_monitor::database::{
@@ -18,18 +16,17 @@ async fn main() {
         database_name: "db".to_string(),
         username: "admin".to_string(),
         password: "admin".to_string(),
-    };
-    home_power_monitor::init_tracing();
-    let client = Arc::new(
-        initialise_database(config)
-            .await
-            .expect("database init should succeed"),
-    );
-
-    let config = database_reader::Config {
-        client,
         device_id: 1,
+        device_name: "Example Meter".to_string(),
+        device_location: "Example Location".to_string(),
     };
+    let device_id = config.device_id.clone();
+    home_power_monitor::init_tracing();
+    let client = initialise_database(config)
+        .await
+        .expect("database init should succeed");
+
+    let config = database_reader::Config { client, device_id };
     let reader = DatabaseReader::new(config);
 
     let today_naive = Utc::now().date_naive();

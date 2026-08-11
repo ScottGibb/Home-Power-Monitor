@@ -20,10 +20,12 @@
     ]
   },
   "[sql]": {
-    "editor.formatOnSave": true
+    "editor.formatOnSave": true,
+    "editor.defaultFormatter": "adpyke.vscode-sql-formatter"
   },
-  "[pgsql]": {
-    "editor.formatOnSave": true
-  },
-  "conventionalCommits.scopes": []
+  "sql-formatter.dialect": "pl/sql",
+  "conventionalCommits.scopes": [],
+  "rust-analyzer.cargo.extraEnv": {
+    "SQLX_OFFLINE": "true"
+  }
 }

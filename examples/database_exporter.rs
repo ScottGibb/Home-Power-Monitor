@@ -1,12 +1,10 @@
-use std::sync::Arc;
-
 use home_power_monitor::{
     agents::{
         Addresses,
         exports::database_exporter::{self, DatabaseExporter},
         inputs::mock_power_meter_agent::MockPowerMeterAgent,
     },
-    database::database_initialiser::{initialise_database, upsert_device},
+    database::database_initialiser::initialise_database,
 };
 use home_power_monitor::{
     agents::{inputs::power_meter_agent, postmaster},
@@ -23,25 +21,18 @@ async fn main() {
         database_name: "db".to_string(),
         username: "admin".to_string(),
         password: "admin".to_string(),
+        device_id: 99,
+        device_name: "Example Meter".to_string(),
+        device_location: "Example Location".to_string(),
     };
     home_power_monitor::init_tracing();
-    let client = Arc::new(
-        initialise_database(config)
-            .await
-            .expect("database init should succeed"),
-    );
-
-    // Seed the device so inserts into raw_readings(device_id) satisfy the FK.
-    upsert_device(&client, 1, "Example meter".to_string())
-        .await
-        .expect("device upsert should succeed");
+    let device_id = config.device_id.clone();
+    let client = initialise_database(config).await.unwrap();
 
     postmaster::register_agent!(
         Database,
         DatabaseExporter,
-        database_exporter::Config {
-            client: Arc::clone(&client)
-        }
+        database_exporter::Config { client }
     )
     .expect("database exporter registration should succeed");
 
@@ -50,7 +41,7 @@ async fn main() {
         baud_rate: Baudrate::_1200,
         period: std::time::Duration::from_secs(1),
         receivers: vec![Addresses::Database],
-        id: 1,
+        id: device_id,
     };
     meter_config.receivers = vec![Addresses::Database];
 
