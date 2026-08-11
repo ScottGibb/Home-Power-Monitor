@@ -20,7 +20,7 @@ async fn main() {
         device_name: "Example Meter".to_string(),
         device_location: "Example Location".to_string(),
     };
-    let device_id = config.device_id.clone();
+    let device_id = config.device_id;
     home_power_monitor::init_tracing();
     let client = initialise_database(config)
         .await
