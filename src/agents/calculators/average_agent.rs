@@ -19,7 +19,7 @@ pub struct Config {
 
 pub struct AverageAgent {
     address: Addresses,
-    raw_readings: VecDeque<Power>,
+    raw_power_readings: VecDeque<Power>,
     average_power: Power,
     receivers: Vec<Addresses>,
 }
@@ -32,7 +32,7 @@ impl Agent for AverageAgent {
     async fn create(address: Self::Address, config: Self::Config) -> Self {
         Self {
             address,
-            raw_readings: VecDeque::with_capacity(config.capacity),
+            raw_power_readings: VecDeque::with_capacity(config.capacity),
             average_power: Power::default(),
             receivers: config.receivers,
         }
@@ -46,13 +46,17 @@ impl Agent for AverageAgent {
                 .expect("AverageAgent inbox closed; agent can no longer receive updates");
             match received_message.payload {
                 Payloads::PowerReading(reading) => {
-                    self.raw_readings.push_back(reading.reading.active_power);
-                    if self.raw_readings.len() > self.raw_readings.capacity() {
-                        self.raw_readings.pop_front();
+                    self.raw_power_readings
+                        .push_back(reading.reading.active_power);
+                    if self.raw_power_readings.len() > self.raw_power_readings.capacity() {
+                        self.raw_power_readings.pop_front();
                     }
                     // Calculate the average power
-                    let sum: Power = self.raw_readings.iter().copied().sum();
-                    self.average_power = sum / (self.raw_readings.len() as f32);
+                    let sum: Power = self.raw_power_readings.iter().copied().sum();
+
+                    #[allow(clippy::cast_precision_loss)]
+                    let average_power = sum / (self.raw_power_readings.len() as f32);
+                    self.average_power = average_power;
                     // Now send the average power update to the configured receivers
                     for receiver in &self.receivers {
                         match postmaster::send(
