@@ -78,6 +78,7 @@ impl AccumalatorAgent {
 
         // Time since last reading
         let previous_timestamp = previous_timestamp.unwrap_or(now);
+        #[allow(clippy::cast_precision_loss)]
         let delta_seconds = (now - previous_timestamp).num_seconds() as f32;
         let delta_seconds = Time::new::<second>(delta_seconds);
 
