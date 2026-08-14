@@ -42,7 +42,7 @@ jobs:
       # 3. If triggered by a release tag (e.g. v1.0.0), attach to GitHub Release
       - name: Attach image to Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: home-power-monitor-images.tar
         env:
