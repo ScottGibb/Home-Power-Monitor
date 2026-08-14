@@ -25,7 +25,7 @@ jobs:
 
       # 1. Build and export the image tarball (verifies it compiles on PRs & main)
       - name: Build Docker image bundle
-        uses: docker/build-push-action@v5
+        uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/arm64,linux/arm/v7
