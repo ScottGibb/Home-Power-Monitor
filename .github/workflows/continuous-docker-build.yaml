@@ -34,7 +34,7 @@ jobs:
 
       # 2. Upload the compiled tarball as a workflow artifact
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: home-power-monitor-images
           path: home-power-monitor-images.tar
