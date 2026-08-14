@@ -43,6 +43,14 @@ OUTPUT_DETAIL: detailed
 #  Linter Configuration
 MARKDOWN_MARKDOWNLINT_CONFIG_FILE: .markdownlint.json
 
+YAML_YAMLLINT_CONFIG_FILE: LINTER_DEFAULT
+YAML_YAMLLINT_ARGUMENTS:
+  - "--config-data"
+  - >-
+    {extends: default, rules: {braces: {max-spaces-inside: 1},
+    new-lines: {level: warning, type: unix}, line-length: {max: 500},
+    comments: {min-spaces-from-content: 1}, truthy: {check-keys: false}}}
+
 RUST_CLIPPY_ARGUMENTS:
   - "--workspace"
   - "--all-targets"
@@ -58,4 +66,4 @@ PRE_COMMANDS:
   - command: apk add pkgconf openssl-dev g++ gcc libc-dev cmake
     cwd: root
     secured_env: true
-    run_before_linters: True
+    run_before_linters: true

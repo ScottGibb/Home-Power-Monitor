@@ -1,14 +1,14 @@
 # Stage 0: Base image with common dependencies
 FROM rust:bookworm AS base
 
-RUN apt-get update && apt-get install -y \
-    pkg-config \
-    libssl-dev \
-    libusb-1.0-0-dev \
-    libftdi1-2 \
-    libftdi1-dev \
-    git \
-    bash \
+RUN apt-get update && apt-get install --no-install-recommends -y \
+    pkg-config=1.8.1-1 \
+    libssl-dev=3.0.20-1~deb12u2 \
+    libusb-1.0-0-dev=2:1.0.26-1 \
+    libftdi1-2=1.5-6+b2 \
+    libftdi1-dev=1.5-6+b2 \
+    git=1:2.39.5-0+deb12u3 \
+    bash=5.2.15-2+b13 \
     && rm -rf /var/lib/apt/lists/*
 
 # Stage 1: Build the application
@@ -27,11 +27,11 @@ RUN cargo build --release --no-default-features --features "${FEATURES}"
 # Stage 2: Production runtime
 FROM debian:bookworm-slim AS prod
 
-RUN apt-get update && apt-get install -y \
-    libssl3 \
-    libusb-1.0-0 \
-    libftdi1-2 \
-    ca-certificates \
+RUN apt-get update && apt-get install --no-install-recommends -y \
+    libssl3=3.0.20-1~deb12u2 \
+    libusb-1.0-0=2:1.0.26-1 \
+    libftdi1-2=1.5-6+b2 \
+    ca-certificates=20250419~deb12u1 \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /app/target/release/home_power_monitor \

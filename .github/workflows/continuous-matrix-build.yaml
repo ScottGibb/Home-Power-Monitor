@@ -20,8 +20,8 @@ jobs:
           - "ftdi-screen"
           - "mock-screen"
           - "terminal-buttons"
-        #   - "pi-screen"
-        #   - "pi-buttons"
+          # - "pi-screen"
+          # - "pi-buttons"
 
     steps:
       - uses: actions/checkout@v7

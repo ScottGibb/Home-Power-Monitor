@@ -11,14 +11,9 @@
       }
     ],
     "parameters": {
-      "Left": [
-        "Int8",
-        "Date"
-      ]
+      "Left": ["Int8", "Date"]
     },
-    "nullable": [
-      null
-    ]
+    "nullable": [null]
   },
   "hash": "ebf9d26172e46bb2057c9deb09667be7ab6db5217914bd8eabbf41fdb830d55e"
 }
