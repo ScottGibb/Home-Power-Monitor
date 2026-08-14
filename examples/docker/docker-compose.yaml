@@ -23,7 +23,7 @@ services:
     env_file:
       - ../../.env
     ports:
-      - '${HTTP_PORT:-3000}:${HTTP_PORT:-3000}'
+      - '0.0.0.0:${HTTP_PORT:-3000}:${HTTP_PORT:-3000}'
     networks:
       - home_power_network
     stdin_open: true
@@ -35,20 +35,20 @@ services:
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
     ports:
-      - '1883:1883'
-      - '9001:9001'
+      - '0.0.0.0:1883:1883'
+      - '0.0.0.0:9001:9001'
     networks:
       - home_power_network
 
   pgadmin:
-    image: dpage/pgadmin4
+    image: dpage/pgadmin4:9.16
     depends_on:
       - postgres
     environment:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
     ports:
-      - '5050:80'
+      - '0.0.0.0:5050:80'
     networks:
       - home_power_network
   postgres:
@@ -61,11 +61,13 @@ services:
       POSTGRES_PASSWORD: admin
       POSTGRES_DB: db
     ports:
-      - '5432:5432'
+      - '0.0.0.0:5432:5432'
     networks:
       - home_power_network
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U admin -d db" ]
+      test:
+        - "CMD-SHELL"
+        - "pg_isready -U admin -d db"
       interval: 10s
       timeout: 5s
       retries: 5
