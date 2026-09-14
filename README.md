@@ -101,7 +101,7 @@ An example of how this can be achieved is by using the cross compiler shown belo
 
 ```bash
 cross build --release --target aarch64-unknown-linux-gnu
-scp target/aarch64-unknown-linux-gnu/release/home_power_monitor pi@pilab.local:/home/pi/projects/Home-Power-Monitor
+scp target/aarch64-unknown-linux-gnu/release/home-power-monitor pi@pilab.local:/home/pi/projects/Home-Power-Monitor
 ```
 
 ## Deployments
