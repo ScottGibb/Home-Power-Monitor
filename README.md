@@ -57,6 +57,7 @@ The project is designed so that hardware and integration choices can be enabled 
 - `pi-screen` - enables the Raspberry Pi GPIO LCD display backend
 - `pi-buttons` - enables Raspberry Pi GPIO button input
 - `pir` - enables PIR-driven screen watchdog behaviour for turning the Screen backlights on and off
+- `presence` - enables Home Assistant presence publishing from PIR/backlight messages (requires `mqtt`)
 
 ### Docker Deployment
 

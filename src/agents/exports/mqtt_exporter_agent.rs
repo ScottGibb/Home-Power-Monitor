@@ -1,7 +1,12 @@
+use super::home_assistant_protocol::HomeAssistantPresenceDiscovery;
+use crate::agents::inputs::buttons::Button;
 use crate::{
     agents::{
-        Addresses, Payloads, calculators::accumalator_agent::AccumulatedEnergyUpdate,
-        exports::home_assistant_protocol::HomeAssistantSensorDiscovery,
+        Addresses, Payloads,
+        calculators::accumalator_agent::AccumulatedEnergyUpdate,
+        exports::home_assistant_protocol::{
+            HomeAssistantEnergyDiscovery, HomeAssistantSensorDiscovery,
+        },
         inputs::power_meter_agent::PowerReading,
     },
     postmaster::{self, Message},
@@ -13,12 +18,12 @@ use tracing::{error, info, trace, warn};
 
 const DISCOVERY_TOPIC: &str = "homeassistant/sensor/home_power_monitor_active_power/config";
 const STATE_TOPIC: &str = "home_power_monitor/power/active_w";
-const ENERGY_DISCOVERY_TOPIC: &str = "homeassistant/sensor/home_power_monitor_energy/config";
-const ENERGY_STATE_TOPIC: &str = "home_power_monitor/energy/total_kwh";
 
 pub struct MQTTExporterAgent {
     _address: Addresses,
     client: AsyncClient,
+    energy: HomeAssistantEnergyDiscovery,
+    presence: HomeAssistantPresenceDiscovery,
 }
 
 #[derive(serde::Deserialize)]
@@ -53,6 +58,8 @@ impl Agent for MQTTExporterAgent {
         let agent = Self {
             _address: address,
             client,
+            energy: HomeAssistantEnergyDiscovery::default(),
+            presence: HomeAssistantPresenceDiscovery::default(),
         };
 
         match agent.publish_discovery().await {
@@ -82,6 +89,11 @@ impl Agent for MQTTExporterAgent {
                 Payloads::AccumalatedEnergyUpdate(update) => {
                     if let Err(err) = self.publish_energy_state(update).await {
                         error!(error = ?err, "Failed to publish energy state to MQTT");
+                    }
+                }
+                Payloads::ButtonPressed(button) => {
+                    if let Err(err) = self.publish_presence_state(*button).await {
+                        error!(error = ?err, "Failed to publish presence state to MQTT");
                     }
                 }
                 _ => {
@@ -118,24 +130,22 @@ impl MQTTExporterAgent {
         self.publish(DISCOVERY_TOPIC, &power_payload, true).await?;
         trace!(topic = DISCOVERY_TOPIC, "Published MQTT discovery message");
 
-        let energy_payload = HomeAssistantSensorDiscovery {
-            name: "Home Power Energy".to_string(),
-            unique_id: "home_power_monitor_energy".to_string(),
-            state_topic: ENERGY_STATE_TOPIC.to_string(),
-            unit_of_measurement: "kWh".to_string(),
-            device_class: "energy".to_string(),
-            state_class: "total_increasing".to_string(),
-            device_identifier: "home_power_monitor".to_string(),
-            device_name: "Home Power Monitor".to_string(),
-            manufacturer: "home_power_monitor".to_string(),
-        }
-        .to_json_string();
-        self.publish(ENERGY_DISCOVERY_TOPIC, &energy_payload, true)
-            .await?;
+        self.publish(
+            &self.energy.discovery_topic(),
+            &self.energy.to_json_string(),
+            true,
+        )
+        .await?;
         trace!(
-            topic = ENERGY_DISCOVERY_TOPIC,
+            topic = %self.energy.discovery_topic(),
             "Published MQTT energy discovery message"
         );
+        self.publish(
+            &self.presence.discovery_topic(),
+            &self.presence.to_json_string(),
+            true,
+        )
+        .await?;
         Ok(())
     }
 
@@ -154,9 +164,20 @@ impl MQTTExporterAgent {
         update: &AccumulatedEnergyUpdate,
     ) -> Result<(), rumqttc::ClientError> {
         let payload = update.lifetime_energy.get::<kilowatt_hour>().to_string();
-        self.publish(ENERGY_STATE_TOPIC, &payload, false).await?;
-        trace!(topic = ENERGY_STATE_TOPIC, payload = %payload, "Published MQTT energy state");
+        self.publish(self.energy.state_topic(), &payload, false)
+            .await?;
+        trace!(topic = self.energy.state_topic(), payload = %payload, "Published MQTT energy state");
         Ok(())
+    }
+
+    async fn publish_presence_state(&self, button: Button) -> Result<(), rumqttc::ClientError> {
+        let payload = match button {
+            Button::TurnOnBacklight => "ON",
+            Button::TurnOffBacklight => "OFF",
+            _ => return Ok(()),
+        };
+        self.publish(&self.presence.state_topic(), payload, true)
+            .await
     }
 
     async fn publish(
