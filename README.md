@@ -106,6 +106,37 @@ scp target/aarch64-unknown-linux-gnu/release/home-power-monitor pi@pilab.local:/
 
 ## Deployments
 
+### Docker image to `pihall.local`
+
+Build the Raspberry Pi 3 image from the repository root, save it, and copy it to the Pi:
+
+```bash
+docker buildx inspect --bootstrap
+
+SQLX_OFFLINE=false docker buildx build \
+  --platform linux/arm64 \
+  --target prod \
+  --build-arg FEATURES="mqtt database http pi-screen pi-buttons pir presence" \
+  --tag home-power-monitor:pi3 \
+  --load \
+  .
+
+docker save home-power-monitor:pi3 \
+  | gzip -c > /tmp/home-power-monitor-pi3.tar.gz
+
+scp /tmp/home-power-monitor-pi3.tar.gz \
+  pi@pihall.local:/tmp/
+
+ssh pi@pihall.local \
+  'gunzip -c /tmp/home-power-monitor-pi3.tar.gz | docker load'
+```
+
+Configure the Pi-side Compose service to use `home-power-monitor:pi3`, then start it with:
+
+```bash
+docker compose up -d --no-build
+```
+
 There are currently plans for two deployment targets: one using Balena and the other as part of my Home Lab. The links are shown below:
 
 - [Home-Lab-Containers PiHall](https://github.com/ScottGibb/Home-Lab-Containers/tree/main/PiHall)
