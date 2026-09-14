@@ -104,6 +104,8 @@ pub fn get_ftdi_screen_config() -> liquid_crystal_screen::Config<FtdiOutputPin<D
 #[must_use]
 pub fn get_screen_watchdog_config() -> screen_watchdog::Config {
     let screens = vec![
+        #[cfg(all(feature = "presence", feature = "mqtt"))]
+        Addresses::MQTT,
         #[cfg(feature = "mock-screen")]
         Addresses::MockScreen,
         #[cfg(feature = "ftdi-screen")]

@@ -89,7 +89,12 @@ pub fn get_gpio_button_configs() -> Vec<gpio_buttons::Config> {
             button_pin: config
                 .pir_sensor_pin
                 .expect("PIR sensor pin must be set if PIR feature is enabled"),
-            subscribers: subscribers.clone(),
+            subscribers: {
+                let mut receivers = subscribers.clone();
+                #[cfg(all(feature = "presence", feature = "mqtt"))]
+                receivers.push(Addresses::MQTT);
+                receivers
+            },
             debounce: Duration::from_millis(config.button_debounce_milliseconds),
         },
     ]

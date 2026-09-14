@@ -16,7 +16,7 @@ FROM base AS builder
 
 WORKDIR /app
 
-ARG FEATURES="mqtt database pi-screen pi-buttons pir"
+ARG FEATURES="mqtt database pi-screen pi-buttons pir presence"
 COPY examples examples
 COPY .git .git
 COPY src src
