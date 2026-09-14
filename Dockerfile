@@ -34,7 +34,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
     ca-certificates=20250419~deb12u1 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/target/release/home_power_monitor \
+COPY --from=builder /app/target/release/home-power-monitor \
     /usr/local/bin/home_power_monitor
 
 CMD ["home_power_monitor"]
