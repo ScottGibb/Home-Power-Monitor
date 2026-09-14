@@ -4,7 +4,11 @@
   "describe": {
     "columns": [],
     "parameters": {
-      "Left": ["Int8", "Text", "Text"]
+      "Left": [
+        "Int8",
+        "Text",
+        "Text"
+      ]
     },
     "nullable": []
   },

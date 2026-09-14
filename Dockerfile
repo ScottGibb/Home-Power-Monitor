@@ -18,6 +18,7 @@ WORKDIR /app
 
 ARG FEATURES="mqtt database pi-screen pi-buttons pir presence"
 COPY examples examples
+COPY .sqlx .sqlx
 COPY .git .git
 COPY src src
 COPY Cargo.toml Cargo.lock ./
