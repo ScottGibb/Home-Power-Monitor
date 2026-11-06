@@ -41,7 +41,7 @@ services:
       - home_power_network
 
   pgadmin:
-    image: dpage/pgadmin4:9.17
+    image: dpage/pgadmin4:9.19
     depends_on:
       - postgres
     environment:
