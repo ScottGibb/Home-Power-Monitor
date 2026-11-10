@@ -1,11 +1,7 @@
-use jsy_mk_194_rs::units::{Energy, kilowatt_hour, watt_hour};
+use jsy_mk_194_rs::units::Energy;
 use post_haste::agent::{Agent, Inbox};
-use rust_decimal::{Decimal, prelude::FromPrimitive};
 use tracing::{info, warn};
-use uom::si::{
-    f32::Time,
-    time::{hour, second},
-};
+use uom::si::{f32::Time, time::second};
 
 use crate::{
     agents::{Addresses, Payloads, inputs::power_meter_agent::PowerReading},
@@ -78,8 +74,7 @@ impl AccumalatorAgent {
 
         // Time since last reading
         let previous_timestamp = previous_timestamp.unwrap_or(now);
-        #[allow(clippy::cast_precision_loss)]
-        let delta_seconds = (now - previous_timestamp).num_seconds() as f32;
+        let delta_seconds = (now - previous_timestamp).as_seconds_f32();
         let delta_seconds = Time::new::<second>(delta_seconds);
 
         // Calculate energy used since last reading
@@ -121,5 +116,57 @@ impl AccumalatorAgent {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::{DateTime, TimeDelta};
+    use jsy_mk_194_rs::{
+        types::{ChannelStatistics, PowerDirection},
+        units::{Power, watt, watt_hour},
+    };
+
+    use super::{AccumalatorAgent, Addresses, PowerReading};
+
+    #[test]
+    fn accumulates_energy_using_fractional_seconds() {
+        let start = DateTime::UNIX_EPOCH;
+        let mut agent = AccumalatorAgent {
+            address: Addresses::Accumalator,
+            receivers: Vec::new(),
+            daily_accumulated_energy: Default::default(),
+            lifetime_energy: Default::default(),
+            last_reading_timestamp: None,
+        };
+        let mut reading = PowerReading {
+            id: 1,
+            timestamp: start,
+            reading: ChannelStatistics {
+                voltage: Default::default(),
+                current: Default::default(),
+                active_power: Power::new::<watt>(3600.0),
+                positive_active_energy: Default::default(),
+                negative_active_energy: Default::default(),
+                power_factor: 1.0,
+                power_direction: PowerDirection::Positive,
+            },
+        };
+
+        for elapsed_ms in [0, 999, 2100] {
+            reading.timestamp = start + TimeDelta::milliseconds(elapsed_ms);
+            agent.calculate_accumulated_cost_and_energy(&reading);
+        }
+
+        let daily_wh = agent.daily_accumulated_energy.get::<watt_hour>();
+        let lifetime_wh = agent.lifetime_energy.get::<watt_hour>();
+        assert!(
+            (daily_wh - 2.1).abs() < 0.000_01,
+            "daily energy was {daily_wh} Wh"
+        );
+        assert!(
+            (lifetime_wh - 2.1).abs() < 0.000_01,
+            "lifetime energy was {lifetime_wh} Wh"
+        );
     }
 }
