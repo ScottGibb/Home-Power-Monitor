@@ -52,7 +52,7 @@ services:
     networks:
       - home_power_network
   postgres:
-    image: postgres:15-alpine
+    image: postgres:19-alpine
     container_name: home_power_monitor_db
     volumes:
       - postgres_data:/var/lib/postgresql/data
