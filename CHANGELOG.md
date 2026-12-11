@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.1.0...v0.1.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **deps:** Bump serde_json from 1.0.154 to 1.0.157 ([578cac4](https://github.com/ScottGibb/Home-Power-Monitor/commit/578cac42dd8e9184294aa066d5a43089fe89cb4d))
+
 ## 0.1.0 (2026-12-08)
 
 
