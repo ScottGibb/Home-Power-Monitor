@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.1](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.1.0...v0.1.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **deps:** Bump chrono from 0.4.45 to 0.4.46 ([9b24abd](https://github.com/ScottGibb/Home-Power-Monitor/commit/9b24abd5cd8289d07ced477d78a0bddf83ee6312))
+* **deps:** Bump rand from 0.10.4 to 0.10.5 ([811b992](https://github.com/ScottGibb/Home-Power-Monitor/commit/811b992f1fbfcbf7c3f6745c74e7280db211fc6b))
+* **deps:** Bump serde from 1.0.229 to 1.0.230 ([cb2d663](https://github.com/ScottGibb/Home-Power-Monitor/commit/cb2d663c9c412936980622f48f786fd6e2ba2bcd))
+* **deps:** Bump serde_json from 1.0.154 to 1.0.157 ([578cac4](https://github.com/ScottGibb/Home-Power-Monitor/commit/578cac42dd8e9184294aa066d5a43089fe89cb4d))
+* **deps:** Bump tracing-subscriber from 0.3.23 to 0.3.24 ([53b86dc](https://github.com/ScottGibb/Home-Power-Monitor/commit/53b86dcd6c50af41af4818b7081a74293239f530))
+
 ## 0.1.0 (2026-12-08)
 
 
