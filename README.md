@@ -97,7 +97,7 @@ Before developing the full async system, I broke out various parts into smaller 
 
 The end goal of this system is to run on a Raspberry Pi target, specifically in my case as part of the Home-Lab-Containers project on a Raspberry Pi 3. This can be done as is; however, it is recommended to build the Docker image on a higher-performing Arm64 machine such as a MacBook Pro.
 
-The shell provides `cross`. Install `rustup` and start Docker or Podman before building for 64-bit Raspberry Pi OS.
+Start Docker or Podman before building for 64-bit Raspberry Pi OS. On first use, `cross` uses `rustup` to download its own Rust toolchain.
 
 ```bash
 nix develop

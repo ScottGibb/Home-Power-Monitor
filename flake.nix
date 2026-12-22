@@ -49,7 +49,11 @@
               deadnix
               statix
               sqlx-cli
-              cargo-cross
+              # Cross infers a rustup toolchain name from the rustc sysroot.
+              (writeShellScriptBin "cross" ''
+                export PATH=${rustup}/bin:$PATH
+                exec ${cargo-cross}/bin/cross "$@"
+              '')
               fish
             ]
             ++ lib.optionals stdenv.isLinux [
