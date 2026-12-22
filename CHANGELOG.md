@@ -2,11 +2,9 @@
 
 ## [0.2.0](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.1.0...v0.2.0) (2026-12-22)
 
-
 ### Features
 
 * include cargo-cross in the Nix development shell ([6edaf4a](https://github.com/ScottGibb/Home-Power-Monitor/commit/6edaf4a81c69160bec8cf68a357fb1948fa2fddb))
-
 
 ### Bug Fixes
 
