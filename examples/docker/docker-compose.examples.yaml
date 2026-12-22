@@ -10,8 +10,8 @@ services:
     volumes:
       - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
     ports:
-      - '127.0.0.1:1883:1883'
-      - '127.0.0.1:9001:9001'
+      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:9001:9001"
     networks:
       - home_power_network
 
@@ -24,7 +24,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
     ports:
-      - '127.0.0.1:5050:80'
+      - "127.0.0.1:5050:80"
     networks:
       - home_power_network
 
@@ -38,7 +38,7 @@ services:
       POSTGRES_PASSWORD: admin
       POSTGRES_DB: db
     ports:
-      - '127.0.0.1:5432:5432'
+      - "127.0.0.1:5432:5432"
     networks:
       - home_power_network
     healthcheck:
