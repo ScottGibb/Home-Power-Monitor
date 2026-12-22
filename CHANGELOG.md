@@ -2,7 +2,6 @@
 
 ## 0.1.0 (2026-12-08)
 
-
 ### Features
 
 * add .gitignore ([93e40e2](https://github.com/ScottGibb/Home-Power-Monitor/commit/93e40e223389991b0d1b7c366efc61d3d0070e0a))
@@ -84,7 +83,6 @@
 * wip on GPIO Button ([be6aeae](https://github.com/ScottGibb/Home-Power-Monitor/commit/be6aeae1290003baca259c68cfd1e6b320b35144))
 * working home assistant integration ([da6174c](https://github.com/ScottGibb/Home-Power-Monitor/commit/da6174c70abaa0687c29a9d3c704f8a7221dc862))
 * working mock screen ([20e75e9](https://github.com/ScottGibb/Home-Power-Monitor/commit/20e75e92312e448a3479a091521b63191be20602))
-
 
 ### Bug Fixes
 
