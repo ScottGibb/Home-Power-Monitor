@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.0](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.1.0...v0.2.0) (2026-12-22)
+
+
+### Features
+
+* include cargo-cross in the Nix development shell ([6edaf4a](https://github.com/ScottGibb/Home-Power-Monitor/commit/6edaf4a81c69160bec8cf68a357fb1948fa2fddb))
+
+
+### Bug Fixes
+
+* build production Pi images and export a tagged OCI archive ([45e32ad](https://github.com/ScottGibb/Home-Power-Monitor/commit/45e32ad2a32cd319e7cebe018312904980af295f))
+* cross-compile Pi binaries with native Cargo to avoid ARMv7 Git failures ([fb3e301](https://github.com/ScottGibb/Home-Power-Monitor/commit/fb3e301fe9fb52bc1770ae5a65b5d3cd2ff08ff7))
+* **deps:** Bump chrono from 0.4.45 to 0.4.46 ([9b24abd](https://github.com/ScottGibb/Home-Power-Monitor/commit/9b24abd5cd8289d07ced477d78a0bddf83ee6312))
+* **deps:** Bump rand from 0.10.4 to 0.10.5 ([811b992](https://github.com/ScottGibb/Home-Power-Monitor/commit/811b992f1fbfcbf7c3f6745c74e7280db211fc6b))
+* **deps:** Bump serde from 1.0.229 to 1.0.230 ([cb2d663](https://github.com/ScottGibb/Home-Power-Monitor/commit/cb2d663c9c412936980622f48f786fd6e2ba2bcd))
+* **deps:** Bump serde_json from 1.0.154 to 1.0.157 ([578cac4](https://github.com/ScottGibb/Home-Power-Monitor/commit/578cac42dd8e9184294aa066d5a43089fe89cb4d))
+* **deps:** Bump tracing-subscriber from 0.3.23 to 0.3.24 ([53b86dc](https://github.com/ScottGibb/Home-Power-Monitor/commit/53b86dcd6c50af41af4818b7081a74293239f530))
+* iterate directly over mock display rows ([e70f983](https://github.com/ScottGibb/Home-Power-Monitor/commit/e70f98320b04a5ce7ece412d6412746a14d950ca))
+* resolve development Compose lint failures ([801f408](https://github.com/ScottGibb/Home-Power-Monitor/commit/801f4082d31baee37ab073b383afd809b8e654d4))
+* scope rustup to cross so it can resolve its toolchain ([290d5ec](https://github.com/ScottGibb/Home-Power-Monitor/commit/290d5ecf2ae0bd2e2b75a40c94157dddb23a322a))
+
 ## 0.1.0 (2026-12-08)
 
 ### Features
