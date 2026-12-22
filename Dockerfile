@@ -1,5 +1,5 @@
 # Stage 0: Base image with common dependencies
-FROM rust:bookworm AS base
+FROM --platform=$BUILDPLATFORM rust:bookworm AS base
 
 RUN apt-get update && apt-get install --no-install-recommends -y \
     pkg-config=1.8.1-1 \
@@ -14,6 +14,23 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
 # Stage 1: Build the application
 FROM base AS builder
 
+# Run Cargo and its Git dependencies natively, including for 32-bit Pi images.
+ARG BUILDARCH
+ARG TARGETARCH
+RUN if [ "$BUILDARCH" != "$TARGETARCH" ]; then \
+        case "$TARGETARCH" in \
+            arm) arch=armhf; gcc=arm-linux-gnueabihf; rust=armv7-unknown-linux-gnueabihf ;; \
+            arm64) arch=arm64; gcc=aarch64-linux-gnu; rust=aarch64-unknown-linux-gnu ;; \
+            *) exit 1 ;; \
+        esac && \
+        dpkg --add-architecture "$arch" && apt-get update && \
+        apt-get install --no-install-recommends -y \
+            "gcc-$gcc=4:12.*" "libc6-dev:$arch=2.36-*" "libftdi1-dev:$arch=1.5-6+b2" && \
+        rm -rf /var/lib/apt/lists/* && \
+        rustup target add "$rust" && \
+        printf '[build]\ntarget = "%s"\n[target.%s]\nlinker = "%s-gcc"\n' "$rust" "$rust" "$gcc" > "$CARGO_HOME/config.toml"; \
+    fi
+
 WORKDIR /app
 
 ARG FEATURES="mqtt database pi-screen pi-buttons pir presence"
@@ -23,7 +40,7 @@ COPY .git .git
 COPY src src
 COPY Cargo.toml Cargo.lock ./
 
-RUN cargo build --release --no-default-features --features "${FEATURES}"
+RUN cargo install --locked --path . --root /out --no-default-features --features "${FEATURES}"
 
 # Stage 2: Production runtime
 FROM debian:bookworm-slim AS prod
@@ -35,7 +52,7 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
     ca-certificates=20* \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/target/release/home-power-monitor \
+COPY --from=builder /out/bin/home-power-monitor \
     /usr/local/bin/home_power_monitor
 
 CMD ["home_power_monitor"]
