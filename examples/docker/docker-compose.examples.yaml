@@ -4,17 +4,41 @@
 ---
 name: Power Monitor Development Environment
 services:
+  mqtt:
+    image: eclipse-mosquitto:2.0
+    container_name: home_power_monitor_mqtt
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+    ports:
+      - '127.0.0.1:1883:1883'
+      - '127.0.0.1:9001:9001'
+    networks:
+      - home_power_network
+
+  pgadmin:
+    image: dpage/pgadmin4:9.20
+    container_name: pgadmin
+    depends_on:
+      - postgres
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - '127.0.0.1:5050:80'
+    networks:
+      - home_power_network
+
   postgres:
     image: postgres:19-alpine
     container_name: home_power_monitor_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
       POSTGRES_DB: db
     ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - '127.0.0.1:5432:5432'
     networks:
       - home_power_network
     healthcheck:
@@ -22,30 +46,6 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-
-  mqtt:
-    image: eclipse-mosquitto:2.0
-    container_name: home_power_monitor_mqtt
-    ports:
-      - "1883:1883"
-      - "9001:9001"
-    volumes:
-      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
-    networks:
-      - home_power_network
-
-  pgadmin:
-    image: dpage/pgadmin4
-    container_name: pgadmin
-    environment:
-      PGADMIN_DEFAULT_EMAIL: admin@admin.com
-      PGADMIN_DEFAULT_PASSWORD: admin
-    ports:
-      - "5050:80"
-    depends_on:
-      - postgres
-    networks:
-      - home_power_network
 
 networks:
   home_power_network:
