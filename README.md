@@ -65,7 +65,7 @@ The system is designed to eventually run in a Docker stack, an example of which 
 
 ## Development Experience
 
-This project provides a Nix shell through [`flake.nix`](./flake.nix). It includes most of the tools needed to run and develop the project. The cross compiler currently has to be installed externally.
+This project provides a Nix shell through [`flake.nix`](./flake.nix). It includes the `cross` command for cross-compilation.
 
 The repository also includes several GitHub Actions for continuous builds, continuous feature builds, linting, Nix validation, and release automation so the project stays buildable across its supported configurations.
 
@@ -97,9 +97,10 @@ Before developing the full async system, I broke out various parts into smaller 
 
 The end goal of this system is to run on a Raspberry Pi target, specifically in my case as part of the Home-Lab-Containers project on a Raspberry Pi 3. This can be done as is; however, it is recommended to build the Docker image on a higher-performing Arm64 machine such as a MacBook Pro.
 
-An example of how this can be achieved is by using the cross compiler shown below.
+The shell provides `cross`. Install `rustup` and start Docker or Podman before building for 64-bit Raspberry Pi OS.
 
 ```bash
+nix develop
 cross build --release --target aarch64-unknown-linux-gnu
 scp target/aarch64-unknown-linux-gnu/release/home-power-monitor pi@pilab.local:/home/pi/projects/Home-Power-Monitor
 ```

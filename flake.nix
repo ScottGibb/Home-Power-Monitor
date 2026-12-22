@@ -49,7 +49,7 @@
               deadnix
               statix
               sqlx-cli
-              # cargo-cross Have to Install outside of Nix as it is not available in Nixpkgs
+              cargo-cross
               fish
             ]
             ++ lib.optionals stdenv.isLinux [
