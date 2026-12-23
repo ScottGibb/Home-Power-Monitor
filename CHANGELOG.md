@@ -2,7 +2,6 @@
 
 ## [0.2.2](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.2.1...v0.2.2) (2026-12-23)
 
-
 ### Bug Fixes
 
 * **deps:** Bump tokio from 1.54.2 to 1.55.0 ([49314b6](https://github.com/ScottGibb/Home-Power-Monitor/commit/49314b6374347440525b7cd5378c105a5c358d81))
