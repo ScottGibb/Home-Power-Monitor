@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.3](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.2.2...v0.2.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** Bump reqwest from 0.13.5 to 0.13.6 ([93487ca](https://github.com/ScottGibb/Home-Power-Monitor/commit/93487ca5ecf8e8b7d723135f67dca9b72cddd448))
+* **deps:** Bump tokio from 1.55.0 to 1.55.1 ([88c3376](https://github.com/ScottGibb/Home-Power-Monitor/commit/88c33761f26626f2f37e299c85d874dd4600ab79))
+
 ## [0.2.2](https://github.com/ScottGibb/Home-Power-Monitor/compare/v0.2.1...v0.2.2) (2026-12-23)
 
 ### Bug Fixes
